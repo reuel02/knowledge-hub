@@ -4,51 +4,26 @@ import type { DeckRow, FlashcardSchedulingRow } from "@/types/database";
 import type { DeckSummary } from "@/types/domain";
 import { getEndOfLocalDayISO, getLocalToday } from "@/utils/dates";
 
-export async function listDecks(
-  supabase: SupabaseClient,
-  userId: string,
+export function buildDeckSummaries(
+  decks: DeckRow[],
+  cards: ReadonlyArray<{ id: string; deck_id: string }>,
+  schedulingRows: ReadonlyArray<
+    Pick<FlashcardSchedulingRow, "flashcard_id" | "state" | "due">
+  >,
   timeZone: string,
-): Promise<DeckSummary[]> {
-  const { data: decks, error: decksError } = await supabase
-    .from("decks")
-    .select("*")
-    .eq("user_id", userId)
-    .order("name", { ascending: true })
-    .returns<DeckRow[]>();
-
-  if (decksError) {
-    throw new AppError(decksError.message, 500, "DECKS_FETCH_FAILED");
-  }
-
-  if (!decks || decks.length === 0) {
+): DeckSummary[] {
+  if (decks.length === 0) {
     return [];
-  }
-
-  const { data: cards, error: cardsError } = await supabase
-    .from("flashcards")
-    .select("id, deck_id")
-    .eq("user_id", userId)
-    .returns<{ id: string; deck_id: string }[]>();
-
-  if (cardsError) {
-    throw new AppError(cardsError.message, 500, "DECK_CARDS_FETCH_FAILED");
-  }
-
-  const { data: schedulingRows, error: schedError } = await supabase
-    .from("flashcard_scheduling")
-    .select("flashcard_id, state, due")
-    .eq("user_id", userId)
-    .returns<Pick<FlashcardSchedulingRow, "flashcard_id" | "state" | "due">[]>();
-
-  if (schedError) {
-    throw new AppError(schedError.message, 500, "DECK_SCHEDULING_FETCH_FAILED");
   }
 
   const todayISO = getLocalToday(timeZone);
   const endOfTodayMs = new Date(getEndOfLocalDayISO(todayISO, timeZone)).getTime();
 
-  const schedByCard = new Map<string, Pick<FlashcardSchedulingRow, "flashcard_id" | "state" | "due">>();
-  for (const s of schedulingRows ?? []) {
+  const schedByCard = new Map<
+    string,
+    Pick<FlashcardSchedulingRow, "flashcard_id" | "state" | "due">
+  >();
+  for (const s of schedulingRows) {
     schedByCard.set(s.flashcard_id, s);
   }
 
@@ -57,7 +32,7 @@ export async function listDecks(
     { total: number; newCount: number; learningCount: number; dueCount: number }
   >();
 
-  for (const card of cards ?? []) {
+  for (const card of cards) {
     const stat = statsByDeck.get(card.deck_id) ?? {
       total: 0,
       newCount: 0,
@@ -101,6 +76,52 @@ export async function listDecks(
       updatedAt: deck.updated_at,
     };
   });
+}
+
+export async function listDecks(
+  supabase: SupabaseClient,
+  userId: string,
+  timeZone: string,
+): Promise<DeckSummary[]> {
+  const [decksRes, cardsRes, schedRes] = await Promise.all([
+    supabase
+      .from("decks")
+      .select("*")
+      .eq("user_id", userId)
+      .order("name", { ascending: true })
+      .returns<DeckRow[]>(),
+    supabase
+      .from("flashcards")
+      .select("id, deck_id")
+      .eq("user_id", userId)
+      .returns<{ id: string; deck_id: string }[]>(),
+    supabase
+      .from("flashcard_scheduling")
+      .select("flashcard_id, state, due")
+      .eq("user_id", userId)
+      .returns<Pick<FlashcardSchedulingRow, "flashcard_id" | "state" | "due">[]>(),
+  ]);
+
+  if (decksRes.error) {
+    throw new AppError(decksRes.error.message, 500, "DECKS_FETCH_FAILED");
+  }
+  if (cardsRes.error) {
+    throw new AppError(cardsRes.error.message, 500, "DECK_CARDS_FETCH_FAILED");
+  }
+  if (schedRes.error) {
+    throw new AppError(
+      schedRes.error.message,
+      500,
+      "DECK_SCHEDULING_FETCH_FAILED",
+    );
+  }
+
+  return buildDeckSummaries(
+    decksRes.data ?? [],
+    cardsRes.data ?? [],
+    schedRes.data ?? [],
+    timeZone,
+  );
 }
 
 export async function createDeck(

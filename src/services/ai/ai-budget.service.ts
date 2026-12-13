@@ -370,6 +370,90 @@ async function persistAlertTimestamps(
   await supabase.from("ai_budget_periods").update(patch).eq("id", periodId);
 }
 
+interface UsageLogMetricRow {
+  usage_date: string;
+  estimated_cost_usd: string | number;
+  usage_known: boolean;
+  status: string;
+}
+
+interface AdjustmentMetricRow {
+  usage_date: string;
+  amount_usd: string | number;
+}
+
+interface ReservationMetricRow {
+  usage_date: string;
+  reserved_cost_usd: string | number;
+}
+
+function buildBudgetSnapshotFromRows(params: {
+  settings: AISettingsRecord;
+  period: BudgetPeriodRow;
+  usageDate: string;
+  logs: UsageLogMetricRow[];
+  adjustments: AdjustmentMetricRow[];
+  reservations: ReservationMetricRow[];
+}): AIBudgetSnapshot {
+  let monthlyLogsMicros = 0;
+  let dailyLogsMicros = 0;
+  let unknownUsageCount = 0;
+
+  for (const row of params.logs) {
+    if (row.status !== "completed" && row.status !== "aborted") continue;
+    const micros = usdToMicros(Number(row.estimated_cost_usd) || 0);
+    monthlyLogsMicros += micros;
+    if (row.usage_date === params.usageDate) {
+      dailyLogsMicros += micros;
+    }
+    if (!row.usage_known) {
+      unknownUsageCount += 1;
+    }
+  }
+
+  let monthlyAdjustmentsMicros = 0;
+  let dailyAdjustmentsMicros = 0;
+  for (const row of params.adjustments) {
+    const micros = usdToMicros(Number(row.amount_usd) || 0);
+    monthlyAdjustmentsMicros += micros;
+    if (row.usage_date === params.usageDate) {
+      dailyAdjustmentsMicros += micros;
+    }
+  }
+
+  let monthlyReservedMicros = 0;
+  let dailyReservedMicros = 0;
+  for (const row of params.reservations) {
+    const micros = usdToMicros(Number(row.reserved_cost_usd) || 0);
+    monthlyReservedMicros += micros;
+    if (row.usage_date === params.usageDate) {
+      dailyReservedMicros += micros;
+    }
+  }
+
+  return computeBudgetSnapshot({
+    usageDate: params.usageDate,
+    creditsUsd: params.settings.monthlyCreditsUsd,
+    monthlyBudgetUsd: params.settings.monthlyBudgetUsd,
+    safetyReserveUsd: params.settings.safetyReserveUsd,
+    budgetMode: params.settings.budgetMode,
+    dailyBudgetOverrideUsd: params.settings.dailyBudgetOverrideUsd,
+    monthlyLogsUsd: microsToUsd(monthlyLogsMicros),
+    monthlyAdjustmentsUsd: microsToUsd(monthlyAdjustmentsMicros),
+    monthlyActiveReservedUsd: microsToUsd(monthlyReservedMicros),
+    dailyLogsUsd: microsToUsd(dailyLogsMicros),
+    dailyAdjustmentsUsd: microsToUsd(dailyAdjustmentsMicros),
+    dailyActiveReservedUsd: microsToUsd(dailyReservedMicros),
+    unknownUsageCount,
+    alertSentTimestamps: {
+      threshold50: params.period.alert_50_sent_at,
+      threshold80: params.period.alert_80_sent_at,
+      threshold90: params.period.alert_90_sent_at,
+      threshold100: params.period.alert_100_sent_at,
+    },
+  });
+}
+
 export async function getBudgetSnapshot(
   supabase: SupabaseClient,
   userId: string,
@@ -403,71 +487,13 @@ export async function getBudgetSnapshot(
       .gt("expires_at", new Date().toISOString()),
   ]);
 
-  let monthlyLogsMicros = 0;
-  let dailyLogsMicros = 0;
-  let unknownUsageCount = 0;
-
-  for (const row of (logsRes.data ?? []) as Array<{
-    usage_date: string;
-    estimated_cost_usd: string | number;
-    usage_known: boolean;
-  }>) {
-    const micros = usdToMicros(Number(row.estimated_cost_usd) || 0);
-    monthlyLogsMicros += micros;
-    if (row.usage_date === usageDate) {
-      dailyLogsMicros += micros;
-    }
-    if (!row.usage_known) {
-      unknownUsageCount += 1;
-    }
-  }
-
-  let monthlyAdjustmentsMicros = 0;
-  let dailyAdjustmentsMicros = 0;
-  for (const row of (adjRes.data ?? []) as Array<{
-    usage_date: string;
-    amount_usd: string | number;
-  }>) {
-    const micros = usdToMicros(Number(row.amount_usd) || 0);
-    monthlyAdjustmentsMicros += micros;
-    if (row.usage_date === usageDate) {
-      dailyAdjustmentsMicros += micros;
-    }
-  }
-
-  let monthlyReservedMicros = 0;
-  let dailyReservedMicros = 0;
-  for (const row of (resvRes.data ?? []) as Array<{
-    usage_date: string;
-    reserved_cost_usd: string | number;
-  }>) {
-    const micros = usdToMicros(Number(row.reserved_cost_usd) || 0);
-    monthlyReservedMicros += micros;
-    if (row.usage_date === usageDate) {
-      dailyReservedMicros += micros;
-    }
-  }
-
-  const snapshot = computeBudgetSnapshot({
+  const snapshot = buildBudgetSnapshotFromRows({
+    settings,
+    period,
     usageDate,
-    creditsUsd: settings.monthlyCreditsUsd,
-    monthlyBudgetUsd: settings.monthlyBudgetUsd,
-    safetyReserveUsd: settings.safetyReserveUsd,
-    budgetMode: settings.budgetMode,
-    dailyBudgetOverrideUsd: settings.dailyBudgetOverrideUsd,
-    monthlyLogsUsd: microsToUsd(monthlyLogsMicros),
-    monthlyAdjustmentsUsd: microsToUsd(monthlyAdjustmentsMicros),
-    monthlyActiveReservedUsd: microsToUsd(monthlyReservedMicros),
-    dailyLogsUsd: microsToUsd(dailyLogsMicros),
-    dailyAdjustmentsUsd: microsToUsd(dailyAdjustmentsMicros),
-    dailyActiveReservedUsd: microsToUsd(dailyReservedMicros),
-    unknownUsageCount,
-    alertSentTimestamps: {
-      threshold50: period.alert_50_sent_at,
-      threshold80: period.alert_80_sent_at,
-      threshold90: period.alert_90_sent_at,
-      threshold100: period.alert_100_sent_at,
-    },
+    logs: (logsRes.data ?? []) as UsageLogMetricRow[],
+    adjustments: (adjRes.data ?? []) as AdjustmentMetricRow[],
+    reservations: (resvRes.data ?? []) as ReservationMetricRow[],
   });
 
   if (snapshot.alerts.newlyTriggered.length > 0) {
@@ -660,63 +686,84 @@ export async function getAIUsageDashboard(
   userId: string,
   timeZone: string,
 ): Promise<AIUsageDashboardData> {
-  const { settings, snapshot } = await getBudgetSnapshot(
-    supabase,
-    userId,
-    timeZone,
-  );
+  const usageDate = getLocalToday(timeZone);
+  const { year, month } = parseISODateParts(usageDate);
+  const periodKey = `${year}-${String(month).padStart(2, "0")}`;
 
-  const [logsRes, adjRes, pricingCatalog] = await Promise.all([
+  const [settings, pricingCatalog] = await Promise.all([
+    getOrCreateAISettings(supabase, userId),
+    listModelPricingCatalog(supabase),
+  ]);
+
+  const [period, logsRes, adjRes, resvRes] = await Promise.all([
+    getOrCreateBudgetPeriod(supabase, userId, periodKey, settings),
     supabase
       .from("ai_usage_logs")
       .select("*")
       .eq("user_id", userId)
-      .eq("period_key", snapshot.periodKey)
-      .order("created_at", { ascending: false })
-      .limit(200),
+      .eq("period_key", periodKey)
+      .order("created_at", { ascending: false }),
     supabase
       .from("ai_usage_adjustments")
       .select("*")
       .eq("user_id", userId)
-      .eq("period_key", snapshot.periodKey)
+      .eq("period_key", periodKey)
       .order("created_at", { ascending: false }),
-    listModelPricingCatalog(supabase),
+    supabase
+      .from("ai_budget_reservations")
+      .select("usage_date, reserved_cost_usd, expires_at")
+      .eq("user_id", userId)
+      .eq("period_key", periodKey)
+      .eq("status", "reserved")
+      .gt("expires_at", new Date().toISOString()),
   ]);
 
-  const logs = ((logsRes.data ?? []) as UsageLogRow[]).map<AIUsageLogItem>(
-    (row) => ({
-      id: row.id,
-      usageDate: row.usage_date,
-      feature: row.feature,
-      model: row.model,
-      conversationId: row.conversation_id,
-      inputTokens: row.input_tokens,
-      cachedInputTokens: row.cached_input_tokens,
-      outputTokens: row.output_tokens,
-      thinkingTokens: row.thinking_tokens,
-      audioOutputTokens: row.audio_output_tokens,
-      estimatedCostUsd: Number(row.estimated_cost_usd) || 0,
-      usageKnown: row.usage_known,
-      status:
-        row.status === "aborted"
-          ? "aborted"
-          : row.status === "failed"
-            ? "failed"
-            : "completed",
-      createdAt: row.created_at,
-    }),
-  );
+  const rawLogs = (logsRes.data ?? []) as UsageLogRow[];
+  const rawAdjustments = (adjRes.data ?? []) as AdjustmentRow[];
 
-  const adjustments = ((adjRes.data ?? []) as AdjustmentRow[]).map<AIUsageAdjustmentItem>(
-    (row) => ({
-      id: row.id,
-      periodKey: row.period_key,
-      usageDate: row.usage_date,
-      amountUsd: Number(row.amount_usd) || 0,
-      reason: row.reason,
-      createdAt: row.created_at,
-    }),
-  );
+  const snapshot = buildBudgetSnapshotFromRows({
+    settings,
+    period,
+    usageDate,
+    logs: rawLogs,
+    adjustments: rawAdjustments,
+    reservations: (resvRes.data ?? []) as ReservationMetricRow[],
+  });
+
+  if (snapshot.alerts.newlyTriggered.length > 0) {
+    await persistAlertTimestamps(supabase, period.id, snapshot);
+  }
+
+  const logs = rawLogs.map<AIUsageLogItem>((row) => ({
+    id: row.id,
+    usageDate: row.usage_date,
+    feature: row.feature,
+    model: row.model,
+    conversationId: row.conversation_id,
+    inputTokens: row.input_tokens,
+    cachedInputTokens: row.cached_input_tokens,
+    outputTokens: row.output_tokens,
+    thinkingTokens: row.thinking_tokens,
+    audioOutputTokens: row.audio_output_tokens,
+    estimatedCostUsd: Number(row.estimated_cost_usd) || 0,
+    usageKnown: row.usage_known,
+    status:
+      row.status === "aborted"
+        ? "aborted"
+        : row.status === "failed"
+          ? "failed"
+          : "completed",
+    createdAt: row.created_at,
+  }));
+
+  const adjustments = rawAdjustments.map<AIUsageAdjustmentItem>((row) => ({
+    id: row.id,
+    periodKey: row.period_key,
+    usageDate: row.usage_date,
+    amountUsd: Number(row.amount_usd) || 0,
+    reason: row.reason,
+    createdAt: row.created_at,
+  }));
 
   const featureMap = new Map<string, FeatureUsageSummary>();
   const modelMap = new Map<string, ModelUsageSummary>();

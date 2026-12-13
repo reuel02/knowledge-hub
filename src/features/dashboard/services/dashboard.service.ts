@@ -1,18 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchUserStudiedDates } from "@/lib/metrics/queries";
 import {
   calculateMonthlyGoalProgress,
   calculateStreaks,
+  getStudiedDatesSet,
 } from "@/lib/metrics/study-activity";
+import { expandTaskOccurrences } from "@/lib/recurrence/engine";
 import { AppError } from "@/lib/supabase/server";
-import type { FlashcardSchedulingRow, MonthlyGoalRow } from "@/types/database";
+import type {
+  FlashcardSchedulingRow,
+  MonthlyGoalRow,
+  TaskOccurrenceRow,
+  TaskRow,
+} from "@/types/database";
 import type { DashboardData, DashboardFlashcardOverview } from "@/types/domain";
 import {
   getEndOfLocalDayISO,
   getLocalToday,
   parseISODateParts,
 } from "@/utils/dates";
-import { getTaskOccurrencesForRange } from "@/features/tasks/services/tasks.service";
 
 export async function getDashboardData(
   supabase: SupabaseClient,
@@ -24,39 +29,52 @@ export async function getDashboardData(
   const { year, month } = parseISODateParts(today);
   const endOfTodayMs = new Date(getEndOfLocalDayISO(today, timeZone)).getTime();
 
-  const [
-    studiedDates,
-    todayTasks,
-    goalRes,
-    schedulingRes,
-    reviewsTodayRes,
-    totalReviewsRes,
-  ] = await Promise.all([
-    fetchUserStudiedDates(supabase, userId),
-    getTaskOccurrencesForRange(supabase, userId, today, today),
-    supabase
-      .from("monthly_goals")
-      .select("id, target_days")
-      .eq("user_id", userId)
-      .eq("year", year)
-      .eq("month", month)
-      .maybeSingle<Pick<MonthlyGoalRow, "id" | "target_days">>(),
-    supabase
-      .from("flashcard_scheduling")
-      .select("state, due")
-      .eq("user_id", userId)
-      .returns<Pick<FlashcardSchedulingRow, "state" | "due">[]>(),
-    supabase
-      .from("review_logs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("study_date", today),
-    supabase
-      .from("review_logs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId),
-  ]);
+  const [tasksRes, occRes, reviewsRes, goalRes, schedulingRes] =
+    await Promise.all([
+      supabase
+        .from("tasks")
+        .select("*")
+        .eq("user_id", userId)
+        .lte("start_date", today)
+        .returns<TaskRow[]>(),
+      supabase
+        .from("task_occurrences")
+        .select("*")
+        .eq("user_id", userId)
+        .or(`status.eq.completed,occurrence_date.eq.${today}`)
+        .returns<TaskOccurrenceRow[]>(),
+      supabase
+        .from("review_logs")
+        .select("study_date", { count: "exact" })
+        .eq("user_id", userId)
+        .returns<{ study_date: string }[]>(),
+      supabase
+        .from("monthly_goals")
+        .select("id, target_days")
+        .eq("user_id", userId)
+        .eq("year", year)
+        .eq("month", month)
+        .maybeSingle<Pick<MonthlyGoalRow, "id" | "target_days">>(),
+      supabase
+        .from("flashcard_scheduling")
+        .select("state, due")
+        .eq("user_id", userId)
+        .returns<Pick<FlashcardSchedulingRow, "state" | "due">[]>(),
+    ]);
 
+  if (tasksRes.error) {
+    throw new AppError(tasksRes.error.message, 500, "TASKS_FETCH_FAILED");
+  }
+  if (occRes.error) {
+    throw new AppError(occRes.error.message, 500, "OCCURRENCES_FETCH_FAILED");
+  }
+  if (reviewsRes.error) {
+    throw new AppError(
+      reviewsRes.error.message,
+      500,
+      "STUDY_ACTIVITY_REVIEWS_FAILED",
+    );
+  }
   if (goalRes.error) {
     throw new AppError(goalRes.error.message, 500, "DASHBOARD_GOAL_FAILED");
   }
@@ -67,19 +85,57 @@ export async function getDashboardData(
       "DASHBOARD_CARDS_FAILED",
     );
   }
-  if (reviewsTodayRes.error) {
-    throw new AppError(
-      reviewsTodayRes.error.message,
-      500,
-      "DASHBOARD_REVIEWS_TODAY_FAILED",
-    );
+
+  const occRows = occRes.data ?? [];
+  const completedTaskDates: string[] = [];
+  const todayOccRows: TaskOccurrenceRow[] = [];
+
+  for (const occ of occRows) {
+    if (occ.status === "completed") {
+      completedTaskDates.push(occ.occurrence_date);
+    }
+    if (occ.occurrence_date === today) {
+      todayOccRows.push(occ);
+    }
   }
-  if (totalReviewsRes.error) {
-    throw new AppError(
-      totalReviewsRes.error.message,
-      500,
-      "DASHBOARD_TOTAL_REVIEWS_FAILED",
-    );
+
+  const todayTasks = expandTaskOccurrences(
+    tasksRes.data ?? [],
+    todayOccRows,
+    today,
+    today,
+  );
+
+  const reviewRows = reviewsRes.data ?? [];
+  const studiedDates = getStudiedDatesSet(
+    completedTaskDates,
+    reviewRows.map((r) => r.study_date),
+  );
+
+  const totalReviewed = reviewsRes.count ?? reviewRows.length;
+  let reviewedToday = 0;
+
+  if (totalReviewed <= reviewRows.length) {
+    for (const r of reviewRows) {
+      if (r.study_date === today) {
+        reviewedToday += 1;
+      }
+    }
+  } else {
+    const reviewsTodayRes = await supabase
+      .from("review_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("study_date", today);
+
+    if (reviewsTodayRes.error) {
+      throw new AppError(
+        reviewsTodayRes.error.message,
+        500,
+        "DASHBOARD_REVIEWS_TODAY_FAILED",
+      );
+    }
+    reviewedToday = reviewsTodayRes.count ?? 0;
   }
 
   const monthlyGoal = calculateMonthlyGoalProgress({
@@ -125,8 +181,8 @@ export async function getDashboardData(
     learningCards,
     reviewCards,
     dueToday,
-    reviewedToday: reviewsTodayRes.count ?? 0,
-    totalReviewed: totalReviewsRes.count ?? 0,
+    reviewedToday,
+    totalReviewed,
   };
 
   return {

@@ -1,43 +1,40 @@
 import React, { Suspense } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { TimezoneSync } from "@/components/layout/TimezoneSync";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { requirePageAuth } from "@/lib/supabase/server";
+import { getPageUserProfile, requirePageAuth } from "@/lib/supabase/server";
 
-async function AuthenticatedShell({ children }: { children: React.ReactNode }) {
-  const { supabase, user, timezone } = await requirePageAuth();
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", user.id)
-    .maybeSingle<{ full_name: string | null }>();
+async function AuthenticatedUserFooter() {
+  const { email, fullName, timezone } = await getPageUserProfile();
 
   return (
-    <AppShell
-      userEmail={user.email ?? ""}
-      userName={profile?.full_name ?? null}
-      timezone={timezone}
-    >
-      {children}
-    </AppShell>
+    <div className="mb-2.5 px-2.5">
+      <p className="truncate text-xs font-medium text-[#F5F5F5]">
+        {fullName || email}
+      </p>
+      {fullName ? (
+        <p className="truncate text-xs text-[#8A8A93]">{email}</p>
+      ) : null}
+      <p className="mt-1 truncate font-mono text-xs text-[#8A8A93]">
+        {timezone}
+      </p>
+    </div>
   );
 }
 
-function ShellFallback() {
+function UserFooterSkeleton() {
   return (
-    <div className="min-h-dvh bg-[#090909] lg:pl-60">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <Skeleton className="h-12 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-        <Skeleton className="h-72 w-full" />
-      </div>
+    <div className="mb-2.5 space-y-1.5 px-2.5" aria-hidden="true">
+      <Skeleton className="h-3.5 w-28" />
+      <Skeleton className="h-3 w-36" />
+      <Skeleton className="h-3 w-24" />
     </div>
   );
+}
+
+async function AuthenticatedTimezoneSync() {
+  const { timezone } = await requirePageAuth();
+  return <TimezoneSync currentTimezone={timezone} />;
 }
 
 export default function DashboardGroupLayout({
@@ -46,8 +43,19 @@ export default function DashboardGroupLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<ShellFallback />}>
-      <AuthenticatedShell>{children}</AuthenticatedShell>
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <AuthenticatedTimezoneSync />
+      </Suspense>
+      <AppShell
+        userFooter={
+          <Suspense fallback={<UserFooterSkeleton />}>
+            <AuthenticatedUserFooter />
+          </Suspense>
+        }
+      >
+        {children}
+      </AppShell>
+    </>
   );
 }

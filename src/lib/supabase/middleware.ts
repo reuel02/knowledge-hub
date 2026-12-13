@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabasePublicConfig } from "./config";
+import { getSupabasePublicConfig, hasSupabaseAuthCookie } from "./config";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/calendar",
   "/notes",
   "/goals",
+  "/ai",
 ];
 
 const AUTH_ROUTES = ["/login", "/signup"];
@@ -17,13 +18,26 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const config = getSupabasePublicConfig();
   const { pathname } = request.nextUrl;
 
+  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+  const isAuthPage = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+
   if (!config) {
-    const isProtected = PROTECTED_PREFIXES.some((prefix) =>
-      pathname.startsWith(prefix),
-    );
     if (isProtected) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
+  const hasAuthCookie = hasSupabaseAuthCookie(request.cookies.getAll());
+  if (!hasAuthCookie) {
+    if (isProtected) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next({ request });
@@ -55,23 +69,17 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getClaims();
+  const hasValidSession = Boolean(!error && data?.claims?.sub);
 
-  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix),
-  );
-  const isAuthPage = AUTH_ROUTES.some((route) => pathname.startsWith(route));
-
-  if (!user && isProtected) {
+  if (!hasValidSession && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && isAuthPage) {
+  if (hasValidSession && isAuthPage) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     return NextResponse.redirect(dashboardUrl);

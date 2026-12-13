@@ -8,21 +8,13 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/utils/cn";
 import { BrandMark } from "./BrandMark";
 import { MAIN_NAV_ITEMS } from "./nav-items";
-import { TimezoneSync } from "./TimezoneSync";
 
 export interface AppShellProps {
-  userEmail: string;
-  userName?: string | null;
-  timezone: string;
+  userFooter: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function AppShell({
-  userEmail,
-  userName,
-  timezone,
-  children,
-}: AppShellProps) {
+export function AppShell({ userFooter, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -97,17 +89,7 @@ export function AppShell({
       </div>
 
       <div className="border-t border-[#242424] p-3">
-        <div className="mb-2.5 px-2.5">
-          <p className="truncate text-xs font-medium text-[#F5F5F5]">
-            {userName || userEmail}
-          </p>
-          {userName ? (
-            <p className="truncate text-xs text-[#8A8A93]">{userEmail}</p>
-          ) : null}
-          <p className="mt-1 truncate font-mono text-xs text-[#8A8A93]">
-            {timezone}
-          </p>
-        </div>
+        {userFooter}
         <button
           type="button"
           onClick={handleSignOut}
@@ -123,8 +105,6 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh bg-[#090909] text-[#F5F5F5]">
-      <TimezoneSync currentTimezone={timezone} />
-
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-[#242424] bg-[#0E0E0E] lg:block">
         {navContent}
       </aside>

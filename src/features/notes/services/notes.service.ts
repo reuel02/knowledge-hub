@@ -12,29 +12,31 @@ export async function listNotebooks(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<NotebookSummary[]> {
-  const { data: notebooks, error } = await supabase
-    .from("notebooks")
-    .select("*")
-    .eq("user_id", userId)
-    .order("name", { ascending: true })
-    .returns<NotebookRow[]>();
+  const [notebooksRes, noteRowsRes] = await Promise.all([
+    supabase
+      .from("notebooks")
+      .select("*")
+      .eq("user_id", userId)
+      .order("name", { ascending: true })
+      .returns<NotebookRow[]>(),
+    supabase
+      .from("notes")
+      .select("notebook_id")
+      .eq("user_id", userId)
+      .returns<{ notebook_id: string }[]>(),
+  ]);
 
-  if (error) {
-    throw new AppError(error.message, 500, "NOTEBOOKS_FETCH_FAILED");
+  if (notebooksRes.error) {
+    throw new AppError(notebooksRes.error.message, 500, "NOTEBOOKS_FETCH_FAILED");
   }
 
-  if (!notebooks || notebooks.length === 0) {
+  const notebooks = notebooksRes.data ?? [];
+  if (notebooks.length === 0) {
     return [];
   }
 
-  const { data: noteRows } = await supabase
-    .from("notes")
-    .select("notebook_id")
-    .eq("user_id", userId)
-    .returns<{ notebook_id: string }[]>();
-
   const counts = new Map<string, number>();
-  for (const row of noteRows ?? []) {
+  for (const row of noteRowsRes.data ?? []) {
     counts.set(row.notebook_id, (counts.get(row.notebook_id) ?? 0) + 1);
   }
 
@@ -46,6 +48,64 @@ export async function listNotebooks(
     createdAt: nb.created_at,
     updatedAt: nb.updated_at,
   }));
+}
+
+export async function getNotesWorkspaceData(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<{ notebooks: NotebookSummary[]; notes: NoteItem[] }> {
+  const [notebooksRes, notesRes] = await Promise.all([
+    supabase
+      .from("notebooks")
+      .select("*")
+      .eq("user_id", userId)
+      .order("name", { ascending: true })
+      .returns<NotebookRow[]>(),
+    supabase
+      .from("notes")
+      .select("*")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .returns<NoteRow[]>(),
+  ]);
+
+  if (notebooksRes.error) {
+    throw new AppError(notebooksRes.error.message, 500, "NOTEBOOKS_FETCH_FAILED");
+  }
+  if (notesRes.error) {
+    throw new AppError(notesRes.error.message, 500, "NOTES_FETCH_FAILED");
+  }
+
+  const nbMap = new Map<string, string>();
+  for (const nb of notebooksRes.data ?? []) {
+    nbMap.set(nb.id, nb.name);
+  }
+
+  const counts = new Map<string, number>();
+  const notes: NoteItem[] = (notesRes.data ?? []).map((row) => {
+    counts.set(row.notebook_id, (counts.get(row.notebook_id) ?? 0) + 1);
+    return {
+      id: row.id,
+      notebookId: row.notebook_id,
+      notebookName: nbMap.get(row.notebook_id) ?? "Notebook",
+      title: row.title,
+      content: normalizeTipTapDoc(row.content),
+      plainText: row.plain_text ?? "",
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
+
+  const notebooks: NotebookSummary[] = (notebooksRes.data ?? []).map((nb) => ({
+    id: nb.id,
+    name: nb.name,
+    description: nb.description,
+    noteCount: counts.get(nb.id) ?? 0,
+    createdAt: nb.created_at,
+    updatedAt: nb.updated_at,
+  }));
+
+  return { notebooks, notes };
 }
 
 export async function createNotebook(

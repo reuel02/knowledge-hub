@@ -76,6 +76,82 @@ export async function getTaskOccurrencesForRange(
   );
 }
 
+export interface TasksWorkspaceData {
+  todayOccurrences: ResolvedTaskOccurrence[];
+  upcomingOccurrences: ResolvedTaskOccurrence[];
+  historyOccurrences: ResolvedTaskOccurrence[];
+  definitions: TaskRow[];
+}
+
+export async function getTasksWorkspaceData(
+  supabase: SupabaseClient,
+  userId: string,
+  today: string,
+  upcomingEnd: string,
+  historyStart: string,
+): Promise<TasksWorkspaceData> {
+  const [tasksRes, occRes] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*")
+      .eq("user_id", userId)
+      .order("is_active", { ascending: false })
+      .order("start_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .returns<TaskRow[]>(),
+    supabase
+      .from("task_occurrences")
+      .select("*")
+      .eq("user_id", userId)
+      .gte("occurrence_date", historyStart)
+      .lte("occurrence_date", upcomingEnd)
+      .returns<TaskOccurrenceRow[]>(),
+  ]);
+
+  if (tasksRes.error) {
+    throw new AppError(tasksRes.error.message, 500, "TASKS_FETCH_FAILED");
+  }
+  if (occRes.error) {
+    throw new AppError(occRes.error.message, 500, "OCCURRENCES_FETCH_FAILED");
+  }
+
+  const definitions = tasksRes.data ?? [];
+  const occRows = occRes.data ?? [];
+
+  const todayTasks = definitions.filter((t) => t.start_date <= today);
+  const upcomingTasks = definitions.filter((t) => t.start_date <= upcomingEnd);
+
+  const todayOccRows = occRows.filter((o) => o.occurrence_date === today);
+  const upcomingOccRows = occRows.filter(
+    (o) => o.occurrence_date >= today && o.occurrence_date <= upcomingEnd,
+  );
+  const historyOccRows = occRows.filter(
+    (o) => o.occurrence_date >= historyStart && o.occurrence_date <= today,
+  );
+
+  return {
+    todayOccurrences: expandTaskOccurrences(
+      todayTasks,
+      todayOccRows,
+      today,
+      today,
+    ),
+    upcomingOccurrences: expandTaskOccurrences(
+      upcomingTasks,
+      upcomingOccRows,
+      today,
+      upcomingEnd,
+    ),
+    historyOccurrences: expandTaskOccurrences(
+      todayTasks,
+      historyOccRows,
+      historyStart,
+      today,
+    ),
+    definitions,
+  };
+}
+
 export async function createTask(
   supabase: SupabaseClient,
   userId: string,

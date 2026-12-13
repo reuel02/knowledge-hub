@@ -3,10 +3,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { requirePageAuth } from "@/lib/supabase/server";
 import { addDaysToISODate, getLocalToday } from "@/utils/dates";
 import { TasksWorkspace } from "@/features/tasks/components/TasksWorkspace";
-import {
-  getTaskOccurrencesForRange,
-  listTaskDefinitions,
-} from "@/features/tasks/services/tasks.service";
+import { getTasksWorkspaceData } from "@/features/tasks/services/tasks.service";
 
 async function TasksDataLoader() {
   const { supabase, user, timezone } = await requirePageAuth();
@@ -14,19 +11,25 @@ async function TasksDataLoader() {
   const upcomingEnd = addDaysToISODate(today, 6);
   const historyStart = addDaysToISODate(today, -30);
 
-  const [todayOcc, upcomingOcc, historyOcc, definitions] = await Promise.all([
-    getTaskOccurrencesForRange(supabase, user.id, today, today),
-    getTaskOccurrencesForRange(supabase, user.id, today, upcomingEnd),
-    getTaskOccurrencesForRange(supabase, user.id, historyStart, today),
-    listTaskDefinitions(supabase, user.id),
-  ]);
+  const {
+    todayOccurrences,
+    upcomingOccurrences,
+    historyOccurrences,
+    definitions,
+  } = await getTasksWorkspaceData(
+    supabase,
+    user.id,
+    today,
+    upcomingEnd,
+    historyStart,
+  );
 
   return (
     <TasksWorkspace
       today={today}
-      initialTodayOccurrences={todayOcc}
-      initialUpcomingOccurrences={upcomingOcc}
-      initialHistoryOccurrences={historyOcc}
+      initialTodayOccurrences={todayOccurrences}
+      initialUpcomingOccurrences={upcomingOccurrences}
+      initialHistoryOccurrences={historyOccurrences}
       initialDefinitions={definitions}
     />
   );

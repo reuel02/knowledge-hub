@@ -2,17 +2,11 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { requirePageAuth } from "@/lib/supabase/server";
 import { NotesWorkspace } from "@/features/notes/components/NotesWorkspace";
-import {
-  listNotebooks,
-  listNotes,
-} from "@/features/notes/services/notes.service";
+import { getNotesWorkspaceData } from "@/features/notes/services/notes.service";
 
 async function NotesDataLoader() {
   const { supabase, user } = await requirePageAuth();
-  const [notebooks, notes] = await Promise.all([
-    listNotebooks(supabase, user.id),
-    listNotes(supabase, user.id),
-  ]);
+  const { notebooks, notes } = await getNotesWorkspaceData(supabase, user.id);
 
   return (
     <NotesWorkspace initialNotebooks={notebooks} initialNotes={notes} />

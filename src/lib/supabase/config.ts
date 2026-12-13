@@ -33,3 +33,12 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
 export function isSupabaseConfigured(): boolean {
   return getSupabasePublicConfig() !== null;
 }
+
+export function hasSupabaseAuthCookie(
+  cookies: ReadonlyArray<{ name: string }>,
+): boolean {
+  return cookies.some(
+    (cookie) =>
+      cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"),
+  );
+}
