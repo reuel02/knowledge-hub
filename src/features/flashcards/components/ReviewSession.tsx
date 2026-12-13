@@ -1,0 +1,507 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Eye } from "lucide-react";
+import { AudioPlayerButton } from "@/components/shared/AudioPlayerButton";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { useToast } from "@/hooks/useToast";
+import type { ReviewRating } from "@/types/database";
+import type { ReviewCardItem } from "@/types/domain";
+import { cn } from "@/utils/cn";
+import {
+  compareTypedAnswer,
+  type AnswerComparisonResult,
+} from "../lib/answer-comparison";
+import { MaskedRichTextRenderer, RichTextRenderer } from "./RichTextRenderer";
+import { ReviewSummary } from "./ReviewSummary";
+
+export interface ReviewSessionProps {
+  deckName: string;
+  deckId?: string;
+  initialQueue: ReviewCardItem[];
+}
+
+const RATING_CONFIG: {
+  rating: ReviewRating;
+  label: string;
+  shortcut: string;
+  accentClass: string;
+}[] = [
+  {
+    rating: "again",
+    label: "Again",
+    shortcut: "1",
+    accentClass: "hover:border-[#EF4444]/70 hover:text-[#EF4444]",
+  },
+  {
+    rating: "hard",
+    label: "Hard",
+    shortcut: "2",
+    accentClass: "hover:border-[#F59E0B]/70 hover:text-[#F59E0B]",
+  },
+  {
+    rating: "good",
+    label: "Good",
+    shortcut: "3",
+    accentClass: "hover:border-[#22C55E]/70 hover:text-[#22C55E]",
+  },
+  {
+    rating: "easy",
+    label: "Easy",
+    shortcut: "4",
+    accentClass: "hover:border-[#3B82F6]/70 hover:text-[#3B82F6]",
+  },
+];
+
+export function ReviewSession({
+  deckName,
+  deckId,
+  initialQueue,
+}: ReviewSessionProps) {
+  const { toast } = useToast();
+  const [queue, setQueue] = useState<ReviewCardItem[]>(initialQueue);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [comparison, setComparison] = useState<AnswerComparisonResult | null>(
+    null,
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [reloadingQueue, setReloadingQueue] = useState(false);
+  const [breakdown, setBreakdown] = useState<Record<ReviewRating, number>>({
+    again: 0,
+    hard: 0,
+    good: 0,
+    easy: 0,
+  });
+
+  const currentCard = queue[currentIndex] ?? null;
+  const sessionDone = queue.length > 0 && currentIndex >= queue.length;
+  const totalCount = queue.length;
+  const remainingCount = Math.max(0, totalCount - currentIndex);
+  const progressPct =
+    totalCount > 0 ? Math.round((currentIndex / totalCount) * 100) : 100;
+
+  const handleRevealOrCheck = useCallback(() => {
+    if (!currentCard || revealed) return;
+
+    if (currentCard.cardType === "qa") {
+      setComparison(compareTypedAnswer(typedAnswer, currentCard.backPlain));
+    } else if (currentCard.cardType === "fill_in_blank") {
+      const expectedBlank =
+        currentCard.typeData.blank_text ?? currentCard.backPlain;
+      setComparison(compareTypedAnswer(typedAnswer, expectedBlank));
+    } else {
+      setComparison(null);
+    }
+
+    setRevealed(true);
+  }, [currentCard, revealed, typedAnswer]);
+
+  const handleRate = useCallback(
+    async (rating: ReviewRating) => {
+      if (!currentCard || !revealed || submitting) return;
+
+      setSubmitting(true);
+      try {
+        const res = await fetch(`/api/flashcards/${currentCard.id}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating }),
+        });
+
+        const payload = (await res.json()) as { error?: string };
+        if (!res.ok) {
+          throw new Error(payload.error || "Failed to record review.");
+        }
+
+        setBreakdown((prev) => ({
+          ...prev,
+          [rating]: prev[rating] + 1,
+        }));
+        setCurrentIndex((prev) => prev + 1);
+        setRevealed(false);
+        setTypedAnswer("");
+        setComparison(null);
+      } catch (err) {
+        toast({
+          variant: "error",
+          title: "Could not save review",
+          description: err instanceof Error ? err.message : undefined,
+        });
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [currentCard, revealed, submitting, toast],
+  );
+
+  const handleReloadDueQueue = async () => {
+    setReloadingQueue(true);
+    try {
+      const params = new URLSearchParams({ dueOnly: "true" });
+      if (deckId) params.set("deckId", deckId);
+      const res = await fetch(`/api/flashcards?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to load due cards.");
+      const data = (await res.json()) as { cards: ReviewCardItem[] };
+      setQueue(data.cards);
+      setCurrentIndex(0);
+      setRevealed(false);
+      setTypedAnswer("");
+      setComparison(null);
+      setBreakdown({ again: 0, hard: 0, good: 0, easy: 0 });
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Could not refresh queue",
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setReloadingQueue(false);
+    }
+  };
+
+  // Keyboard shortcuts for distraction-free study flow
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+
+      if (!currentCard || sessionDone) return;
+
+      if (!revealed) {
+        if (event.code === "Space" && !isTyping) {
+          event.preventDefault();
+          handleRevealOrCheck();
+        }
+        return;
+      }
+
+      if (isTyping) return;
+      if (event.key === "1") void handleRate("again");
+      else if (event.key === "2") void handleRate("hard");
+      else if (event.key === "3") void handleRate("good");
+      else if (event.key === "4") void handleRate("easy");
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentCard, sessionDone, revealed, handleRevealOrCheck, handleRate]);
+
+  if (queue.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4">
+        <Link
+          href="/flashcards"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] transition-colors hover:text-[#F5F5F5]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Flashcards
+        </Link>
+        <EmptyState
+          title="All caught up"
+          description={`No cards are currently due in ${deckName}.`}
+          action={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                loading={reloadingQueue}
+                onClick={handleReloadDueQueue}
+              >
+                Refresh queue
+              </Button>
+              <Link
+                href="/flashcards"
+                className="inline-flex h-9 items-center rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909]"
+              >
+                Manage cards
+              </Link>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (sessionDone) {
+    return (
+      <ReviewSummary
+        deckName={deckName}
+        reviewedCount={totalCount}
+        breakdown={breakdown}
+        onRestartSession={handleReloadDueQueue}
+      />
+    );
+  }
+
+  if (!currentCard) return null;
+
+  const isFillBlank =
+    currentCard.cardType === "fill_in_blank" &&
+    typeof currentCard.typeData.blank_start === "number" &&
+    typeof currentCard.typeData.blank_end === "number";
+
+  const showAudioControl =
+    currentCard.cardType !== "fill_in_blank" || revealed;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      {/* Top session status bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/flashcards"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] transition-colors hover:text-[#F5F5F5]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Exit session
+        </Link>
+
+        <div className="flex items-center gap-3 text-xs text-[#A3A3A3]">
+          <span className="font-medium text-[#F5F5F5]">
+            {currentCard.deckName}
+          </span>
+          <span className="text-[#525252]">·</span>
+          <span className="font-mono tabular-nums">
+            {remainingCount} remaining
+          </span>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="space-y-1.5">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-[#161616]">
+          <div
+            className="h-full bg-[#FFFFFF] transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <div className="flex justify-between font-mono text-[11px] text-[#737373]">
+          <span>
+            Card {currentIndex + 1} of {totalCount}
+          </span>
+          <span>{progressPct}%</span>
+        </div>
+      </div>
+
+      {/* Main Flashcard Surface */}
+      <div className="rounded-lg border border-[#252525] bg-[#101010] p-6 sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline">
+              {currentCard.cardType === "basic"
+                ? "Basic Review"
+                : currentCard.cardType === "qa"
+                  ? "Question & Answer"
+                  : "Fill in the Blank"}
+            </Badge>
+            {currentCard.categories.map((cat) => (
+              <Badge key={cat.id} variant="neutral">
+                {cat.name}
+              </Badge>
+            ))}
+          </div>
+
+          {showAudioControl ? (
+            <AudioPlayerButton
+              flashcardId={currentCard.id}
+              status={currentCard.audioStatus}
+              errorMessage={currentCard.audioError}
+            />
+          ) : (
+            <span className="text-[11px] text-[#525252]">
+              Audio unlocks after checking
+            </span>
+          )}
+        </div>
+
+        {/* Card Front / Prompt */}
+        <div className="min-h-[110px] py-2">
+          <p className="mb-2 text-[11px] uppercase tracking-wider text-[#737373]">
+            {currentCard.cardType === "qa"
+              ? "Question"
+              : currentCard.cardType === "fill_in_blank"
+                ? revealed
+                  ? "Complete sentence"
+                  : "Fill in the missing part"
+                : "Prompt"}
+          </p>
+
+          <div className="text-lg font-medium leading-relaxed text-[#FFFFFF] sm:text-xl">
+            {isFillBlank && !revealed ? (
+              <MaskedRichTextRenderer
+                segments={currentCard.frontContent}
+                blankStart={currentCard.typeData.blank_start!}
+                blankEnd={currentCard.typeData.blank_end!}
+              />
+            ) : (
+              <RichTextRenderer segments={currentCard.frontContent} />
+            )}
+          </div>
+        </div>
+
+        {/* Typed Input for Q&A and Fill in the Blank */}
+        {(currentCard.cardType === "qa" ||
+          currentCard.cardType === "fill_in_blank") &&
+        !revealed ? (
+          <div className="mt-4 space-y-2 border-t border-[#252525] pt-4">
+            <label
+              htmlFor="kh-review-typed-answer"
+              className="block text-xs font-medium text-[#A3A3A3]"
+            >
+              {currentCard.cardType === "fill_in_blank"
+                ? "Type the missing word or phrase"
+                : "Type your answer"}
+            </label>
+            {currentCard.cardType === "qa" ? (
+              <textarea
+                id="kh-review-typed-answer"
+                rows={3}
+                value={typedAnswer}
+                onChange={(e) => setTypedAnswer(e.target.value)}
+                placeholder="Write your answer before checking..."
+                className="w-full rounded-md border border-[#252525] bg-[#090909] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#F5F5F5] focus:outline-none"
+              />
+            ) : (
+              <input
+                id="kh-review-typed-answer"
+                type="text"
+                value={typedAnswer}
+                onChange={(e) => setTypedAnswer(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleRevealOrCheck();
+                  }
+                }}
+                placeholder="Missing text..."
+                className="h-10 w-full rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#F5F5F5] focus:outline-none"
+              />
+            )}
+          </div>
+        ) : null}
+
+        {/* Answer Reveal Area */}
+        {revealed ? (
+          <div className="mt-5 space-y-4 border-t border-[#252525] pt-5">
+            {comparison ? (
+              <div
+                className={cn(
+                  "rounded-md border px-3 py-2.5 text-xs",
+                  comparison.level === "exact"
+                    ? "border-[#22C55E]/35 bg-[#22C55E]/10 text-[#22C55E]"
+                    : comparison.level === "close"
+                      ? "border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#F59E0B]"
+                      : "border-[#252525] bg-[#161616] text-[#A3A3A3]",
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{comparison.message}</span>
+                  {typedAnswer.trim() ? (
+                    <span className="font-mono text-[11px] opacity-85">
+                      Your answer: &quot;{typedAnswer.trim()}&quot;
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            <div>
+              <p className="mb-1.5 text-[11px] uppercase tracking-wider text-[#737373]">
+                {currentCard.cardType === "qa"
+                  ? "Expected Answer"
+                  : currentCard.cardType === "fill_in_blank"
+                    ? "Correct Blank"
+                    : "Back"}
+              </p>
+
+              {currentCard.cardType === "fill_in_blank" ? (
+                <div className="space-y-2">
+                  <p className="font-mono text-base font-semibold text-[#FFFFFF]">
+                    {currentCard.typeData.blank_text}
+                  </p>
+                  {currentCard.backPlain &&
+                  currentCard.backPlain !== currentCard.typeData.blank_text ? (
+                    <div className="text-sm text-[#A3A3A3]">
+                      <RichTextRenderer segments={currentCard.backContent} />
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="text-base leading-relaxed text-[#E5E5E5]">
+                  <RichTextRenderer segments={currentCard.backContent} />
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Action / Rating Controls */}
+        <div className="mt-6 border-t border-[#252525] pt-5">
+          {!revealed ? (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={handleRevealOrCheck}
+                className="w-full sm:w-auto"
+              >
+                {currentCard.cardType === "basic" ? (
+                  <>
+                    <Eye className="h-4 w-4" />
+                    Show answer
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Check answer
+                  </>
+                )}
+              </Button>
+              {currentCard.cardType === "basic" ? (
+                <span className="hidden text-xs text-[#525252] sm:inline">
+                  Press <kbd className="rounded border border-[#252525] px-1.5 py-0.5 font-mono text-[11px]">Space</kbd> to reveal
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-xs text-[#737373]">
+                Rate recall difficulty (shortcuts 1–4):
+              </p>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {RATING_CONFIG.map((item) => {
+                  const preview = currentCard.intervalPreviews[item.rating];
+                  return (
+                    <button
+                      key={item.rating}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleRate(item.rating)}
+                      className={cn(
+                        "flex flex-col items-center justify-center rounded-md border border-[#252525] bg-[#161616] px-3 py-2.5 text-center transition-colors disabled:opacity-50 cursor-pointer",
+                        item.accentClass,
+                      )}
+                    >
+                      <span className="text-sm font-medium text-[#F5F5F5]">
+                        {item.label}
+                      </span>
+                      <span className="mt-0.5 font-mono text-[11px] text-[#737373]">
+                        {preview?.label ?? "—"} · [{item.shortcut}]
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

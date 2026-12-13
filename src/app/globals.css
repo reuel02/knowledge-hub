@@ -1,0 +1,272 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #090909;
+  --bg-secondary: #101010;
+  --bg-elevated: #161616;
+  --bg-hover: #1c1c1c;
+  --border-subtle: #252525;
+  --border-strong: #363636;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a3a3a3;
+  --text-disabled: #525252;
+  --accent-interactive: #ffffff;
+  --accent-foreground: #090909;
+  --status-success: #22c55e;
+  --status-danger: #ef4444;
+  --status-warning: #f59e0b;
+  --status-info: #3b82f6;
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Crisp keyboard focus states */
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+/* Subtle monochromatic scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #252525 #090909;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090909;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252525;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #363636;
+}
+
+/* TipTap rich-text knowledge editor prose styles */
+.kh-prose {
+  color: #f5f5f5;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  outline: none;
+}
+
+.kh-prose > * + * {
+  margin-top: 0.75em;
+}
+
+.kh-prose h1 {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin-top: 1.3em;
+  color: #ffffff;
+}
+
+.kh-prose h2 {
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-top: 1.2em;
+  color: #f5f5f5;
+}
+
+.kh-prose h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin-top: 1.05em;
+  color: #f5f5f5;
+}
+
+.kh-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #525252;
+  pointer-events: none;
+  height: 0;
+}
+
+.kh-prose ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+}
+
+.kh-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+}
+
+.kh-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.kh-prose ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-top: 0.35rem;
+}
+
+.kh-prose ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.28rem;
+  user-select: none;
+}
+
+.kh-prose ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  border: 1px solid #363636;
+  background-color: #101010;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+
+.kh-prose ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background-color: #ffffff;
+  border-color: #ffffff;
+}
+
+.kh-prose ul[data-type="taskList"] li > label input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  background-color: #090909;
+}
+
+.kh-prose ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: #737373;
+  text-decoration: line-through;
+}
+
+.kh-prose ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kh-prose blockquote {
+  border-left: 2px solid #525252;
+  padding-left: 1rem;
+  color: #a3a3a3;
+  font-style: italic;
+}
+
+.kh-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background-color: #161616;
+  border: 1px solid #252525;
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.35rem;
+  color: #f5f5f5;
+}
+
+.kh-prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  background-color: #101010;
+  border: 1px solid #252525;
+  border-radius: 0.5rem;
+  padding: 0.875rem 1rem;
+  overflow-x: auto;
+  color: #f5f5f5;
+}
+
+.kh-prose pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.kh-prose hr {
+  border: none;
+  border-top: 1px solid #252525;
+  margin: 1.5rem 0;
+}
+
+.kh-prose a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #737373;
+}
+
+.kh-prose a:hover {
+  text-decoration-color: #ffffff;
+}
+
+.kh-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  table-layout: fixed;
+  overflow: hidden;
+}
+
+.kh-prose table td,
+.kh-prose table th {
+  border: 1px solid #252525;
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  min-width: 4rem;
+  position: relative;
+}
+
+.kh-prose table th {
+  background-color: #161616;
+  font-weight: 600;
+  text-align: left;
+  color: #f5f5f5;
+}
+
+.kh-prose table .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.kh-prose mark {
+  border-radius: 0.2rem;
+  padding: 0.05rem 0.2rem;
+}
