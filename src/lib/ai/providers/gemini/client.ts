@@ -12,6 +12,7 @@ import type { TokenUsageBreakdown } from "@/types/ai";
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey: string | null = null;
+let cachedApiVersion: string | null = null;
 
 export function getGeminiApiKey(): string | null {
   const raw = process.env.GEMINI_API_KEY?.trim();
@@ -30,6 +31,25 @@ export function sanitizeGeminiErrorMessage(err: unknown): string {
   if (apiKey) {
     cleaned = cleaned.split(apiKey).join("[REDACTED_KEY]");
   }
+
+  const jsonStart = cleaned.indexOf("{");
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(cleaned.slice(jsonStart)) as {
+        error?: { code?: number; status?: string; message?: string };
+      };
+      const rpcMessage = parsed?.error?.message?.trim();
+      if (rpcMessage) {
+        const meta = [parsed.error?.code, parsed.error?.status]
+          .filter((v): v is number | string => v !== undefined && v !== "")
+          .join(" ");
+        return meta ? `Gemini API error (${meta}): ${rpcMessage}` : rpcMessage;
+      }
+    } catch {
+      // Keep cleaned text if substring is not valid JSON
+    }
+  }
+
   return cleaned;
 }
 
@@ -43,12 +63,19 @@ function getGeminiClient(): GoogleGenAI {
     );
   }
 
-  if (cachedClient && cachedApiKey === apiKey) {
+  const apiVersion = process.env.GEMINI_API_VERSION?.trim() || "v1beta";
+
+  if (
+    cachedClient &&
+    cachedApiKey === apiKey &&
+    cachedApiVersion === apiVersion
+  ) {
     return cachedClient;
   }
 
   cachedApiKey = apiKey;
-  cachedClient = new GoogleGenAI({ apiKey });
+  cachedApiVersion = apiVersion;
+  cachedClient = new GoogleGenAI({ apiKey, apiVersion });
   return cachedClient;
 }
 
@@ -347,26 +374,37 @@ export async function generateGeminiTtsAudio(params: {
   abortSignal?: AbortSignal;
 }): Promise<GeminiTtsResult> {
   const client = getGeminiClient();
+  const spokenText = params.text.trim();
+  if (!spokenText) {
+    throw new AppError("Text is required for audio synthesis.", 400, "TTS_EMPTY_TEXT");
+  }
 
-  const prompt = params.languageCode
-    ? `Speak clearly in ${params.languageCode}. Read only the exact text below naturally without extra commentary:\n\n${params.text}`
-    : `Read only the exact text below naturally without extra commentary:\n\n${params.text}`;
+  const normalizedLanguage = params.languageCode?.trim();
+  const speechConfig: {
+    voiceConfig: { prebuiltVoiceConfig: { voiceName: string } };
+    languageCode?: string;
+  } = {
+    voiceConfig: {
+      prebuiltVoiceConfig: {
+        voiceName: params.voiceName,
+      },
+    },
+  };
+
+  if (normalizedLanguage && /^[a-z]{2,3}-[A-Z]{2}$/.test(normalizedLanguage)) {
+    speechConfig.languageCode = normalizedLanguage;
+  }
 
   const response = await withRetry(
     () =>
       client.models.generateContent({
         model: params.model,
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: spokenText }] }],
         config: {
+          httpOptions: { apiVersion: "v1beta" },
           abortSignal: params.abortSignal,
           responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: params.voiceName,
-              },
-            },
-          },
+          speechConfig,
         },
       }),
     params.abortSignal,

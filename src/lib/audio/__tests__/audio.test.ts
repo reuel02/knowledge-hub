@@ -3,7 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import * as budgetService from "@/services/ai/ai-budget.service";
 import * as pricingService from "@/services/ai/ai-pricing.service";
 import { BUILTIN_GEMINI_PRICING_CATALOG } from "@/lib/ai/pricing/catalog";
-import { wrapPcm16MonoAsWav } from "../gemini-provider";
+import {
+  extractPcmSampleRate,
+  wrapPcm16MonoAsWav,
+} from "../gemini-provider";
 import { computeAudioTextHash } from "../hash";
 import { syncBatchFlashcardAudio, syncFlashcardAudio } from "../service";
 import type { TTSProvider } from "../types";
@@ -147,6 +150,9 @@ describe("TTS audio pipeline", () => {
     // Existing RIFF WAV bytes must pass through unchanged
     const passthrough = wrapPcm16MonoAsWav(wav, 24000);
     expect(passthrough).toBe(wav);
+
+    expect(extractPcmSampleRate("audio/L16;rate=16000")).toBe(16000);
+    expect(extractPcmSampleRate("audio/wav")).toBe(24000);
   });
 
   it("computes composite hash sensitive to language, voice, and model", () => {

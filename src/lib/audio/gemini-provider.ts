@@ -67,6 +67,13 @@ export function wrapPcm16MonoAsWav(
   return out;
 }
 
+export function extractPcmSampleRate(mimeType: string, fallback = 24000): number {
+  const match = mimeType.match(/rate=(\d+)/i);
+  if (!match) return fallback;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export class GeminiTTSProvider implements TTSProvider {
   public readonly name = "gemini";
 
@@ -88,10 +95,21 @@ export class GeminiTTSProvider implements TTSProvider {
       Buffer.from(result.inlineDataBase64, "base64"),
     );
 
-    const wavBytes =
-      result.mimeType.includes("wav") || result.mimeType.includes("pcm") || result.mimeType.includes("L16")
-        ? wrapPcm16MonoAsWav(rawBytes, 24000)
-        : wrapPcm16MonoAsWav(rawBytes, 24000);
+    const mimeLower = result.mimeType.toLowerCase();
+    if (mimeLower.includes("mpeg") || mimeLower.includes("mp3")) {
+      return {
+        audioBuffer: rawBytes,
+        contentType: "audio/mpeg",
+        extension: "mp3",
+        providerName: "gemini",
+        usage: result.usage,
+      };
+    }
+
+    const wavBytes = wrapPcm16MonoAsWav(
+      rawBytes,
+      extractPcmSampleRate(result.mimeType),
+    );
 
     return {
       audioBuffer: wavBytes,
