@@ -52,12 +52,12 @@ export function Modal({
     >
       <div
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-[#252525] bg-[#101010] sm:rounded-lg",
+          "flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-[#242424] bg-[#121212] sm:rounded-lg",
           maxWidthClass,
         )}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#252525] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#242424] px-5 py-4">
           <div className="min-w-0">
             <h2
               id="kh-modal-title"
@@ -66,7 +66,7 @@ export function Modal({
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-xs leading-relaxed text-[#A3A3A3]">
+              <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
                 {description}
               </p>
             ) : null}
@@ -74,7 +74,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#A3A3A3] transition-colors hover:bg-[#161616] hover:text-[#F5F5F5]"
+            className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 hover:bg-[#181818] hover:text-[#F5F5F5] cursor-pointer"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />

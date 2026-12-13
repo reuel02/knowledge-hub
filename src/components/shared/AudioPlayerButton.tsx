@@ -140,7 +140,7 @@ export function AudioPlayerButton({
   if (localStatus === "generating" || retrying) {
     return (
       <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#252525] bg-[#161616] px-2.5 py-1.5 text-xs text-[#A3A3A3]"
+        className="inline-flex items-center gap-1.5 rounded-md border border-[#242424] bg-[#181818] px-2.5 py-1.5 text-xs text-[#A1A1AA]"
         aria-live="polite"
       >
         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -158,10 +158,10 @@ export function AudioPlayerButton({
         title={playing ? "Stop pronunciation" : "Play pronunciation"}
         aria-label={playing ? "Stop pronunciation" : "Play pronunciation"}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+          "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
           playing
             ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909]"
-            : "border-[#252525] bg-[#161616] text-[#F5F5F5] hover:border-[#363636] hover:bg-[#1C1C1C]",
+            : "border-[#242424] bg-[#181818] text-[#F5F5F5] hover:border-[#2F2F2F] hover:bg-[#1D1D1D]",
         )}
       >
         {loadingUrl ? (
@@ -183,12 +183,29 @@ export function AudioPlayerButton({
         onClick={handleRetryGenerate}
         title={
           localError ||
-          "TTS provider is not configured on the server. Configure TTS_PROVIDER and click to generate."
+          "TTS provider is not configured on the server. Configure GEMINI_API_KEY or TTS_PROVIDER and click to generate."
         }
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#252525] bg-[#101010] px-2.5 py-1.5 text-xs text-[#737373] transition-colors hover:border-[#363636] hover:text-[#A3A3A3] cursor-pointer"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#242424] bg-[#121212] px-2.5 py-1.5 text-xs text-[#8A8A93] transition-colors hover:border-[#2F2F2F] hover:text-[#A1A1AA]"
       >
         <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
         {!compact ? <span>TTS unconfigured</span> : null}
+      </button>
+    );
+  }
+
+  if (localStatus === "pending_budget") {
+    return (
+      <button
+        type="button"
+        onClick={handleRetryGenerate}
+        title={
+          localError ||
+          "Audio paused because AI budget limit was reached. Click to retry later."
+        }
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#FBBF24]/40 bg-[#FBBF24]/10 px-2.5 py-1.5 text-xs text-[#FBBF24] transition-colors hover:bg-[#FBBF24]/15"
+      >
+        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+        {!compact ? <span>Audio pending budget</span> : null}
       </button>
     );
   }
@@ -199,7 +216,7 @@ export function AudioPlayerButton({
         type="button"
         onClick={handleRetryGenerate}
         title={localError || "Audio generation failed. Click to retry."}
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-2.5 py-1.5 text-xs text-[#EF4444] transition-colors hover:bg-[#EF4444]/15 cursor-pointer"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#F87171]/40 bg-[#F87171]/10 px-2.5 py-1.5 text-xs text-[#F87171] transition-colors hover:bg-[#F87171]/15"
       >
         <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
         {!compact ? <span>Retry audio</span> : null}
@@ -213,7 +230,7 @@ export function AudioPlayerButton({
       type="button"
       onClick={handleRetryGenerate}
       title="Generate pronunciation audio"
-      className="inline-flex items-center gap-1.5 rounded-md border border-[#252525] bg-[#161616] px-2.5 py-1.5 text-xs text-[#A3A3A3] transition-colors hover:border-[#363636] hover:text-[#F5F5F5] cursor-pointer"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#242424] bg-[#181818] px-2.5 py-1.5 text-xs text-[#A1A1AA] transition-colors hover:border-[#2F2F2F] hover:text-[#F5F5F5]"
     >
       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
       {!compact ? <span>Generate audio</span> : null}

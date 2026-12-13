@@ -1,4 +1,6 @@
+import { isGeminiConfigured } from "@/lib/ai/providers/gemini/client";
 import { ElevenLabsTTSProvider } from "./elevenlabs-provider";
+import { GeminiTTSProvider } from "./gemini-provider";
 import { OpenAITTSProvider } from "./openai-provider";
 import type { TTSProvider } from "./types";
 
@@ -9,19 +11,32 @@ export interface TTSConfigurationStatus {
 }
 
 export function getTTSConfigurationStatus(): TTSConfigurationStatus {
-  const provider = process.env.TTS_PROVIDER?.trim().toLowerCase() || "";
+  const configuredEnv = process.env.TTS_PROVIDER?.trim().toLowerCase() || "";
+  const effectiveProvider =
+    configuredEnv || (isGeminiConfigured() ? "gemini" : "");
 
-  if (!provider) {
+  if (!effectiveProvider) {
     return {
       configured: false,
       provider: null,
       missingRequirements: [
-        "Set TTS_PROVIDER=openai (with OPENAI_API_KEY) or TTS_PROVIDER=elevenlabs (with ELEVENLABS_API_KEY) in server environment variables.",
+        "Set GEMINI_API_KEY (recommended default TTS) or configure TTS_PROVIDER=openai / elevenlabs in server environment variables.",
       ],
     };
   }
 
-  if (provider === "openai") {
+  if (effectiveProvider === "gemini") {
+    if (!isGeminiConfigured()) {
+      return {
+        configured: false,
+        provider: "gemini",
+        missingRequirements: ["GEMINI_API_KEY is missing."],
+      };
+    }
+    return { configured: true, provider: "gemini", missingRequirements: [] };
+  }
+
+  if (effectiveProvider === "openai") {
     const apiKey = process.env.OPENAI_API_KEY?.trim();
     if (!apiKey) {
       return {
@@ -33,7 +48,7 @@ export function getTTSConfigurationStatus(): TTSConfigurationStatus {
     return { configured: true, provider: "openai", missingRequirements: [] };
   }
 
-  if (provider === "elevenlabs") {
+  if (effectiveProvider === "elevenlabs") {
     const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
     if (!apiKey) {
       return {
@@ -47,17 +62,31 @@ export function getTTSConfigurationStatus(): TTSConfigurationStatus {
 
   return {
     configured: false,
-    provider,
+    provider: effectiveProvider,
     missingRequirements: [
-      `Unsupported TTS_PROVIDER="${provider}". Supported values: openai, elevenlabs.`,
+      `Unsupported TTS_PROVIDER="${effectiveProvider}". Supported values: gemini, openai, elevenlabs.`,
     ],
   };
 }
 
-export function getTTSProvider(): TTSProvider | null {
+export function getTTSProvider(options?: {
+  model?: string;
+  voice?: string;
+  language?: string;
+}): TTSProvider | null {
   const status = getTTSConfigurationStatus();
   if (!status.configured || !status.provider) {
     return null;
+  }
+
+  if (status.provider === "gemini") {
+    return new GeminiTTSProvider(
+      options?.model?.trim() ||
+        process.env.GEMINI_MODEL_TTS?.trim() ||
+        "gemini-3.8-flash-lite-tts",
+      options?.voice?.trim() || process.env.GEMINI_TTS_VOICE?.trim() || "Kore",
+      options?.language?.trim() || "en",
+    );
   }
 
   if (status.provider === "openai") {

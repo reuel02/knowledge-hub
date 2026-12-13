@@ -19,7 +19,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label ? (
           <label
             htmlFor={inputId}
-            className="text-xs font-medium tracking-wide text-[#A3A3A3]"
+            className="text-xs font-medium tracking-wide text-[#A1A1AA]"
           >
             {label}
           </label>
@@ -28,17 +28,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            "h-9 w-full rounded-md border bg-[#101010] px-3 text-sm text-[#F5F5F5] placeholder:text-[#525252] transition-colors focus:border-[#F5F5F5] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-            error ? "border-[#EF4444]" : "border-[#252525]",
+            "h-9 w-full rounded-md border bg-[#121212] px-3 text-sm text-[#F5F5F5] placeholder:text-[#8A8A93] transition-colors focus:border-[#F5F5F5] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            error ? "border-[#F87171]" : "border-[#242424]",
             className,
           )}
           aria-invalid={error ? "true" : undefined}
           {...props}
         />
         {error ? (
-          <p className="text-xs text-[#EF4444]">{error}</p>
+          <p className="text-xs text-[#F87171]">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-[#737373]">{hint}</p>
+          <p className="text-xs text-[#8A8A93]">{hint}</p>
         ) : null}
       </div>
     );

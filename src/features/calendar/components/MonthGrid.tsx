@@ -18,19 +18,19 @@ export function MonthGrid({
   onSelectDate,
 }: MonthGridProps) {
   return (
-    <div className="rounded-lg border border-[#252525] bg-[#101010] p-3 sm:p-4">
-      <div className="mb-2 grid grid-cols-7 gap-1.5 text-center">
+    <div className="overflow-hidden rounded-lg border border-[#242424] bg-[#121212]">
+      <div className="grid grid-cols-7 border-b border-[#242424] bg-[#0E0E0E] text-center">
         {WEEKDAY_HEADERS.map((wd) => (
           <div
             key={wd}
-            className="py-1 text-[11px] font-medium uppercase tracking-wider text-[#737373]"
+            className="py-2.5 text-xs font-medium uppercase tracking-wider text-[#8A8A93]"
           >
             {wd}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 divide-x divide-y divide-[#242424] border-b border-[#242424]">
         {days.map((day) => {
           const { day: dayNum } = parseISODateParts(day.isoDate);
           const isSelected = day.isoDate === selectedDate;
@@ -45,14 +45,14 @@ export function MonthGrid({
               aria-label={`${day.isoDate}${day.isToday ? " (Today)" : ""}${day.isStudied ? ", studied" : ""}${hasPending ? `, ${day.pendingTasksCount} pending tasks` : ""}`}
               aria-pressed={isSelected}
               className={cn(
-                "flex min-h-[66px] flex-col justify-between rounded-md border p-2 text-left transition-colors cursor-pointer sm:min-h-[82px]",
+                "relative flex min-h-[72px] cursor-pointer flex-col justify-between p-2 text-left transition-colors sm:min-h-[86px]",
                 !day.inCurrentMonth
-                  ? "border-transparent bg-[#090909]/40 opacity-45 hover:opacity-75"
+                  ? "bg-[#090909]/60 opacity-45 hover:opacity-75"
                   : isSelected
-                    ? "border-[#FFFFFF] bg-[#1C1C1C]"
+                    ? "bg-[#1D1D1D] ring-1 ring-inset ring-[#FFFFFF]"
                     : day.isToday
-                      ? "border-[#FFFFFF]/60 bg-[#161616] hover:border-[#FFFFFF]"
-                      : "border-[#252525] bg-[#090909] hover:border-[#363636] hover:bg-[#161616]",
+                      ? "bg-[#181818] ring-1 ring-inset ring-[#FFFFFF]/45 hover:bg-[#1D1D1D]"
+                      : "bg-[#121212] hover:bg-[#181818]",
               )}
             >
               <div className="flex items-center justify-between gap-1">
@@ -63,40 +63,38 @@ export function MonthGrid({
                       ? "font-semibold text-[#FFFFFF]"
                       : day.inCurrentMonth
                         ? "text-[#F5F5F5]"
-                        : "text-[#737373]",
+                        : "text-[#8A8A93]",
                   )}
                 >
                   {dayNum}
                 </span>
 
-                {/* Studied dot */}
                 {day.isStudied ? (
                   <span
-                    className="h-2 w-2 rounded-full bg-[#22C55E]"
+                    className="h-2 w-2 rounded-full bg-[#4ADE80]"
                     title="Studied day"
                   />
                 ) : hasPending ? (
                   <span
-                    className="h-2 w-2 rounded-full bg-[#F59E0B]"
+                    className="h-2 w-2 rounded-full bg-[#FBBF24]"
                     title="Pending tasks"
                   />
                 ) : hasActivity ? (
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-[#525252]"
+                    className="h-1.5 w-1.5 rounded-full bg-[#8A8A93]"
                     title="Scheduled activity"
                   />
                 ) : null}
               </div>
 
-              {/* Compact counters */}
-              <div className="mt-1 space-y-0.5 text-[10px] leading-tight">
+              <div className="mt-1 space-y-0.5 text-xs leading-tight">
                 {day.scheduledTasksCount > 0 ? (
-                  <div className="truncate font-mono text-[#A3A3A3]">
-                    {day.completedTasksCount}/{day.scheduledTasksCount} tasks
+                  <div className="truncate font-mono tabular-nums text-[#A1A1AA]">
+                    {day.completedTasksCount}/{day.scheduledTasksCount}
                   </div>
                 ) : null}
                 {day.reviewsCount > 0 ? (
-                  <div className="truncate font-mono text-[#737373]">
+                  <div className="truncate font-mono tabular-nums text-[#8A8A93]">
                     {day.reviewsCount} rev
                   </div>
                 ) : null}
@@ -107,21 +105,21 @@ export function MonthGrid({
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#252525] pt-3 text-[11px] text-[#A3A3A3]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-xs text-[#A1A1AA]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm border border-[#FFFFFF]/70 bg-[#161616]" />
+          <span className="h-2.5 w-2.5 rounded-sm border border-[#FFFFFF]/70 bg-[#181818]" />
           Today
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+          <span className="h-2 w-2 rounded-full bg-[#4ADE80]" />
           Studied day
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+          <span className="h-2 w-2 rounded-full bg-[#FBBF24]" />
           Pending tasks
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#525252]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#8A8A93]" />
           Scheduled
         </span>
       </div>

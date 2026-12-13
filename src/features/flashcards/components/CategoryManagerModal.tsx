@@ -136,9 +136,9 @@ export function CategoryManagerModal({
           </Button>
         </form>
 
-        <div className="divide-y divide-[#252525] rounded-md border border-[#252525] bg-[#090909]">
+        <div className="divide-y divide-[#242424] rounded-md border border-[#242424] bg-[#090909]">
           {categories.length === 0 ? (
-            <p className="px-4 py-6 text-center text-xs text-[#737373]">
+            <p className="px-4 py-6 text-center text-xs text-[#8A8A93]">
               No categories yet. Add one above to classify your cards.
             </p>
           ) : (
@@ -153,7 +153,7 @@ export function CategoryManagerModal({
                       type="text"
                       value={editingName}
                       onChange={(e) => setEditingName(e.target.value)}
-                      className="h-8 flex-1 rounded border border-[#363636] bg-[#101010] px-2.5 text-sm text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
+                      className="h-8 flex-1 rounded border border-[#2F2F2F] bg-[#121212] px-2.5 text-sm text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
                       aria-label="Category name"
                     />
                     <Button
@@ -180,7 +180,7 @@ export function CategoryManagerModal({
                       <span className="text-sm font-medium text-[#F5F5F5]">
                         {cat.name}
                       </span>
-                      <span className="ml-2 font-mono text-xs text-[#737373]">
+                      <span className="ml-2 font-mono text-xs tabular-nums text-[#8A8A93]">
                         {cat.cardCount ?? 0} cards
                       </span>
                     </div>
@@ -191,7 +191,7 @@ export function CategoryManagerModal({
                           setEditingId(cat.id);
                           setEditingName(cat.name);
                         }}
-                        className="rounded p-1.5 text-[#A3A3A3] transition-colors hover:bg-[#161616] hover:text-[#F5F5F5] cursor-pointer"
+                        className="cursor-pointer rounded p-1.5 text-[#A1A1AA] transition-colors hover:bg-[#181818] hover:text-[#F5F5F5]"
                         aria-label={`Edit ${cat.name}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ export function CategoryManagerModal({
                       <button
                         type="button"
                         onClick={() => setDeletingTarget(cat)}
-                        className="rounded p-1.5 text-[#A3A3A3] transition-colors hover:bg-[#161616] hover:text-[#EF4444] cursor-pointer"
+                        className="cursor-pointer rounded p-1.5 text-[#A1A1AA] transition-colors hover:bg-[#181818] hover:text-[#F87171]"
                         aria-label={`Delete ${cat.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

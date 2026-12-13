@@ -84,13 +84,13 @@ export function HighlightableTextEditor({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor={textareaId}
-          className="text-xs font-medium tracking-wide text-[#A3A3A3]"
+          className="text-xs font-medium tracking-wide text-[#A1A1AA]"
         >
           {label}
         </label>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#737373]">
+          <span className="inline-flex items-center gap-1 text-xs text-[#8A8A93]">
             <Highlighter className="h-3 w-3" aria-hidden="true" />
             Highlight:
           </span>
@@ -110,7 +110,7 @@ export function HighlightableTextEditor({
                 }
                 aria-label={`Highlight selection ${token.label}`}
                 className={cn(
-                  "h-4 w-4 rounded-sm border transition-transform cursor-pointer disabled:cursor-not-allowed disabled:opacity-30",
+                  "h-4 w-4 cursor-pointer rounded-sm border transition-transform disabled:cursor-not-allowed disabled:opacity-30",
                   token.swatchClass,
                   hasSelection ? "hover:scale-110" : "",
                 )}
@@ -124,7 +124,7 @@ export function HighlightableTextEditor({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyHighlight("none")}
             title="Remove highlight from selection"
-            className="rounded border border-[#252525] bg-[#161616] px-1.5 py-0.5 text-[11px] text-[#A3A3A3] transition-colors hover:text-[#F5F5F5] disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-xs text-[#A1A1AA] transition-colors hover:text-[#F5F5F5] disabled:cursor-not-allowed disabled:opacity-35"
           >
             Unmark
           </button>
@@ -134,7 +134,7 @@ export function HighlightableTextEditor({
               type="button"
               onClick={() => onChange(clearAllHighlights(value))}
               title="Clear all highlights"
-              className="inline-flex items-center gap-1 rounded border border-[#252525] bg-[#161616] px-1.5 py-0.5 text-[11px] text-[#A3A3A3] transition-colors hover:text-[#F5F5F5] cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-xs text-[#A1A1AA] transition-colors hover:text-[#F5F5F5]"
             >
               <Eraser className="h-3 w-3" aria-hidden="true" />
               Clear
@@ -147,7 +147,7 @@ export function HighlightableTextEditor({
               disabled={!hasSelection}
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleSetBlank}
-              className="rounded border border-[#FFFFFF]/35 bg-[#FFFFFF]/10 px-2 py-0.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:bg-[#FFFFFF]/20 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+              className="cursor-pointer rounded border border-[#FFFFFF]/35 bg-[#FFFFFF]/10 px-2 py-0.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#FFFFFF]/20 disabled:cursor-not-allowed disabled:opacity-35"
             >
               Set selection as blank
             </button>
@@ -168,17 +168,17 @@ export function HighlightableTextEditor({
           onChange(reconcileSegmentsOnTextEdit(value, e.target.value));
         }}
         className={cn(
-          "w-full rounded-md border bg-[#101010] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#525252] transition-colors focus:border-[#F5F5F5] focus:outline-none",
-          error ? "border-[#EF4444]" : "border-[#252525]",
+          "w-full rounded-md border bg-[#121212] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#8A8A93] transition-colors focus:border-[#F5F5F5] focus:outline-none",
+          error ? "border-[#F87171]" : "border-[#242424]",
         )}
       />
 
       {plainText ? (
-        <div className="rounded-md border border-[#252525] bg-[#090909] px-3 py-2 text-xs">
-          <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wider text-[#525252]">
+        <div className="rounded-md border border-[#242424] bg-[#090909] px-3 py-2 text-xs">
+          <div className="mb-1 flex items-center justify-between text-xs uppercase tracking-wider text-[#8A8A93]">
             <span>Formatted preview</span>
             {allowBlankSelection && blankRange ? (
-              <span className="font-mono text-[#A3A3A3]">
+              <span className="font-mono text-[#A1A1AA]">
                 Blank: &quot;{plainText.slice(blankRange.start, blankRange.end)}&quot;
               </span>
             ) : null}
@@ -189,7 +189,7 @@ export function HighlightableTextEditor({
         </div>
       ) : null}
 
-      {error ? <p className="text-xs text-[#EF4444]">{error}</p> : null}
+      {error ? <p className="text-xs text-[#F87171]">{error}</p> : null}
     </div>
   );
 }

@@ -118,24 +118,18 @@ export function GoalsWorkspace({
         }
       />
 
-      {/* Current Month Goal + Streak Summary */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-lg border border-[#252525] bg-[#101010] p-5 lg:col-span-2">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-[#737373]">
-                {formatMonthLabel(currentGoal.year, currentGoal.month)}
-              </p>
-              <h2 className="mt-1 text-base font-semibold text-[#F5F5F5]">
-                Monthly Goal
-              </h2>
-            </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="rounded-lg border border-[#242424] bg-[#121212] p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[#F5F5F5]">
+              Monthly Goal · {formatMonthLabel(currentGoal.year, currentGoal.month)}
+            </h2>
             <Badge variant={currentStatus.variant}>{currentStatus.label}</Badge>
           </div>
 
           {currentGoal.targetDays === null ? (
-            <div className="mt-5 rounded-md border border-dashed border-[#252525] bg-[#090909] p-5">
-              <p className="text-sm text-[#A3A3A3]">
+            <div className="mt-4 border-t border-[#242424] pt-4">
+              <p className="text-sm leading-relaxed text-[#A1A1AA]">
                 You have studied{" "}
                 <strong className="font-mono text-[#F5F5F5]">
                   {currentGoal.studiedDays}
@@ -154,16 +148,15 @@ export function GoalsWorkspace({
                 }}
               >
                 <Target className="h-3.5 w-3.5" />
-                Define {formatMonthLabel(currentGoal.year, currentGoal.month)}{" "}
-                goal
+                Define {formatMonthLabel(currentGoal.year, currentGoal.month)} goal
               </Button>
             </div>
           ) : (
-            <div className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4 border-t border-[#242424] pt-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
                   {currentGoal.studiedDays} / {currentGoal.targetDays}{" "}
-                  <span className="font-sans text-sm font-normal text-[#A3A3A3]">
+                  <span className="font-sans text-sm font-normal text-[#A1A1AA]">
                     study days
                   </span>
                 </p>
@@ -172,7 +165,7 @@ export function GoalsWorkspace({
                 </span>
               </div>
 
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#161616]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#1C1C1C]">
                 <div
                   className={cn(
                     "h-full transition-all duration-300",
@@ -184,13 +177,13 @@ export function GoalsWorkspace({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A3A3A3]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1AA]">
                 <span>
                   {currentGoal.remainingDays === 0
                     ? "Monthly target reached."
                     : `${currentGoal.remainingDays} ${currentGoal.remainingDays === 1 ? "day" : "days"} remaining to reach your goal.`}
                 </span>
-                <span className="font-mono text-[#737373]">
+                <span className="font-mono text-[#8A8A93]">
                   Month capacity: {currentGoal.daysInMonth} days
                 </span>
               </div>
@@ -198,31 +191,31 @@ export function GoalsWorkspace({
           )}
         </section>
 
-        <section className="rounded-lg border border-[#252525] bg-[#101010] p-5">
+        <section className="rounded-lg border border-[#242424] bg-[#121212] p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#F5F5F5]">
+            <h2 className="text-base font-semibold text-[#F5F5F5]">
               Consistency Streak
             </h2>
             <Flame
               className={cn(
                 "h-4 w-4",
-                data.streak.studiedToday ? "text-[#F59E0B]" : "text-[#525252]",
+                data.streak.studiedToday ? "text-[#F59E0B]" : "text-[#8A8A93]",
               )}
               aria-hidden="true"
             />
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-md border border-[#252525] bg-[#090909] p-3">
-              <span className="block text-[11px] text-[#737373]">
+          <div className="mt-4 grid grid-cols-2 divide-x divide-[#242424] border-y border-[#242424]">
+            <div className="py-3 pr-3">
+              <span className="block text-xs text-[#8A8A93]">
                 Current Streak
               </span>
               <span className="mt-1 block font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
                 {data.streak.currentStreak}d
               </span>
             </div>
-            <div className="rounded-md border border-[#252525] bg-[#090909] p-3">
-              <span className="block text-[11px] text-[#737373]">
+            <div className="py-3 pl-3">
+              <span className="block text-xs text-[#8A8A93]">
                 Longest Streak
               </span>
               <span className="mt-1 block font-mono text-2xl font-semibold tabular-nums text-[#F5F5F5]">
@@ -231,21 +224,20 @@ export function GoalsWorkspace({
             </div>
           </div>
 
-          <p className="mt-4 text-xs leading-relaxed text-[#A3A3A3]">
+          <p className="mt-4 text-xs leading-relaxed text-[#A1A1AA]">
             {data.streak.motivationMessage}
           </p>
         </section>
       </div>
 
-      {/* History & Planning */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#A3A3A3]">
+            <h2 className="text-lg font-semibold tracking-tight text-[#F5F5F5]">
               Monthly Goals History
             </h2>
-            <p className="mt-0.5 text-xs text-[#737373]">
-              Every calendar date counts at most once when you complete a task or
+            <p className="mt-0.5 text-xs text-[#8A8A93]">
+              Each calendar date counts at most once when you complete a task or
               review flashcards.
             </p>
           </div>
@@ -281,7 +273,7 @@ export function GoalsWorkspace({
             }
           />
         ) : (
-          <div className="divide-y divide-[#252525] rounded-lg border border-[#252525] bg-[#101010]">
+          <div className="divide-y divide-[#242424] rounded-lg border border-[#242424] bg-[#121212]">
             {data.history.map((goal) => {
               const meta = STATUS_META[goal.status];
               return (
@@ -297,7 +289,7 @@ export function GoalsWorkspace({
                       <Badge variant={meta.variant}>{meta.label}</Badge>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[#A3A3A3]">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[#A1A1AA]">
                       <span>
                         {goal.studiedDays} / {goal.targetDays} study days
                       </span>
@@ -305,7 +297,7 @@ export function GoalsWorkspace({
                       <span>{goal.remainingDays} remaining</span>
                     </div>
 
-                    <div className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[#161616]">
+                    <div className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[#1C1C1C]">
                       <div
                         className={cn(
                           "h-full",
@@ -343,7 +335,7 @@ export function GoalsWorkspace({
                           size="sm"
                           variant="ghost"
                           onClick={() => setDeletingGoal(goal)}
-                          className="hover:text-[#EF4444]"
+                          className="hover:text-[#F87171]"
                           aria-label={`Delete goal for ${formatMonthLabel(goal.year, goal.month)}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />

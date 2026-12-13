@@ -4,7 +4,13 @@ export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue
 export type CardType = "basic" | "qa" | "fill_in_blank";
 export type CardSchedulingState = "new" | "learning" | "review" | "relearning";
 export type ReviewRating = "again" | "hard" | "good" | "easy";
-export type AudioStatus = "idle" | "generating" | "ready" | "failed" | "unconfigured";
+export type AudioStatus =
+  | "idle"
+  | "generating"
+  | "ready"
+  | "failed"
+  | "unconfigured"
+  | "pending_budget";
 
 export type RecurrenceType =
   | "none"

@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #090909;
-  --bg-secondary: #101010;
-  --bg-elevated: #161616;
-  --bg-hover: #1c1c1c;
-  --border-subtle: #252525;
+  --bg-canvas: #090909;
+  --bg-rail: #0e0e0e;
+  --bg-surface: #121212;
+  --bg-surface-hover: #181818;
+  --border-hairline: #242424;
   --border-strong: #363636;
   --text-primary: #f5f5f5;
-  --text-secondary: #a3a3a3;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8a8a93;
   --text-disabled: #525252;
-  --accent-interactive: #ffffff;
+  --accent-primary: #ffffff;
   --accent-foreground: #090909;
   --status-success: #22c55e;
   --status-danger: #ef4444;
@@ -19,24 +20,38 @@
 }
 
 @theme inline {
-  --color-background: var(--bg-primary);
+  --color-background: var(--bg-canvas);
   --color-foreground: var(--text-primary);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
 body {
-  background-color: var(--bg-primary);
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
   color-scheme: dark;
 }
 
 body {
   font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.55;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 /* Crisp keyboard focus states */
@@ -45,35 +60,12 @@ body {
   outline-offset: 2px;
 }
 
-/* Subtle monochromatic scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #252525 #090909;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #090909;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #252525;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #363636;
-}
-
-/* TipTap rich-text knowledge editor prose styles */
+/* TipTap rich-text knowledge editor & AI Markdown prose styles */
 .kh-prose {
   color: #f5f5f5;
   font-size: 0.9375rem;
-  line-height: 1.72;
+  line-height: 1.7;
+  max-width: 72ch;
   outline: none;
 }
 
@@ -86,16 +78,16 @@ body {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  margin-top: 1.3em;
+  margin-top: 1.35em;
   color: #ffffff;
 }
 
 .kh-prose h2 {
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   line-height: 1.3;
-  margin-top: 1.2em;
+  margin-top: 1.25em;
   color: #f5f5f5;
 }
 
@@ -104,14 +96,14 @@ body {
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.35;
-  margin-top: 1.05em;
+  margin-top: 1.1em;
   color: #f5f5f5;
 }
 
 .kh-prose p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #525252;
+  color: #8a8a93;
   pointer-events: none;
   height: 0;
 }
@@ -152,7 +144,7 @@ body {
   height: 1rem;
   border-radius: 0.25rem;
   border: 1px solid #363636;
-  background-color: #101010;
+  background-color: #121212;
   cursor: pointer;
   display: grid;
   place-content: center;
@@ -172,7 +164,7 @@ body {
 }
 
 .kh-prose ul[data-type="taskList"] li[data-checked="true"] > div {
-  color: #737373;
+  color: #8a8a93;
   text-decoration: line-through;
 }
 
@@ -182,9 +174,9 @@ body {
 }
 
 .kh-prose blockquote {
-  border-left: 2px solid #525252;
+  border-left: 2px solid #363636;
   padding-left: 1rem;
-  color: #a3a3a3;
+  color: #a1a1aa;
   font-style: italic;
 }
 
@@ -192,7 +184,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.85em;
   background-color: #161616;
-  border: 1px solid #252525;
+  border: 1px solid #242424;
   border-radius: 0.25rem;
   padding: 0.125rem 0.35rem;
   color: #f5f5f5;
@@ -202,8 +194,8 @@ body {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1.6;
-  background-color: #101010;
-  border: 1px solid #252525;
+  background-color: #121212;
+  border: 1px solid #242424;
   border-radius: 0.5rem;
   padding: 0.875rem 1rem;
   overflow-x: auto;
@@ -219,7 +211,7 @@ body {
 
 .kh-prose hr {
   border: none;
-  border-top: 1px solid #252525;
+  border-top: 1px solid #242424;
   margin: 1.5rem 0;
 }
 
@@ -227,7 +219,7 @@ body {
   color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: #737373;
+  text-decoration-color: #8a8a93;
 }
 
 .kh-prose a:hover {
@@ -244,7 +236,7 @@ body {
 
 .kh-prose table td,
 .kh-prose table th {
-  border: 1px solid #252525;
+  border: 1px solid #242424;
   padding: 0.5rem 0.75rem;
   vertical-align: top;
   min-width: 4rem;

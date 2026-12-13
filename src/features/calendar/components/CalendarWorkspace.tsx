@@ -139,7 +139,7 @@ export function CalendarWorkspace({
         <h2 className="text-lg font-semibold tracking-tight text-[#F5F5F5]">
           {formatMonthLabel(data.year, data.month)}
         </h2>
-        <div className="font-mono text-xs text-[#A3A3A3]">
+        <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">
           Studied this month:{" "}
           <strong className="text-[#F5F5F5]">{data.studiedDaysInMonth}</strong>
           {data.goalTargetDays !== null ? ` / ${data.goalTargetDays} days` : " days"}

@@ -213,18 +213,18 @@ function TaskModalForm({
 
       {recurrenceType === "weekly" || recurrenceType === "custom" ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-[#737373]">Quick presets:</span>
+          <span className="text-xs text-[#8A8A93]">Quick presets:</span>
           <button
             type="button"
             onClick={() => applyWeekdayPreset([1, 2, 3, 4, 5])}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[11px] text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             Mon – Fri
           </button>
           <button
             type="button"
             onClick={() => applyWeekdayPreset([1, 3])}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[11px] text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             Mon &amp; Wed
           </button>
@@ -235,7 +235,7 @@ function TaskModalForm({
               setCustomUnit("day");
               setInterval(2);
             }}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[11px] text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             Every 2 days
           </button>
@@ -243,7 +243,7 @@ function TaskModalForm({
       ) : null}
 
       {recurrenceType === "custom" ? (
-        <div className="grid gap-3 rounded-md border border-[#252525] bg-[#090909] p-3 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-md border border-[#242424] bg-[#090909] p-3 sm:grid-cols-2">
           <Input
             label="Repeat every"
             type="number"
@@ -271,7 +271,7 @@ function TaskModalForm({
 
       {showWeekdayPicker ? (
         <div className="space-y-1.5">
-          <span className="text-xs font-medium tracking-wide text-[#A3A3A3]">
+          <span className="text-xs font-medium tracking-wide text-[#A1A1AA]">
             Days of the week
           </span>
           <div className="grid grid-cols-7 gap-1.5">
@@ -283,10 +283,10 @@ function TaskModalForm({
                   type="button"
                   onClick={() => toggleDay(btn.value)}
                   className={cn(
-                    "h-8 rounded border text-xs font-medium transition-colors cursor-pointer",
+                    "h-8 cursor-pointer rounded border text-xs font-medium transition-colors",
                     selected
                       ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909]"
-                      : "border-[#252525] bg-[#101010] text-[#A3A3A3] hover:text-[#F5F5F5]",
+                      : "border-[#242424] bg-[#121212] text-[#A1A1AA] hover:text-[#F5F5F5]",
                   )}
                 >
                   {btn.label}
@@ -308,17 +308,17 @@ function TaskModalForm({
         />
       ) : null}
 
-      <label className="flex items-center gap-2.5 pt-1 text-sm text-[#F5F5F5] cursor-pointer">
+      <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm text-[#F5F5F5]">
         <input
           type="checkbox"
           checked={isActive}
           onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-[#363636] bg-[#101010] accent-white"
+          className="h-4 w-4 rounded border-[#2F2F2F] bg-[#121212] accent-white"
         />
         <span>Active task</span>
       </label>
 
-      <div className="flex items-center justify-end gap-2 border-t border-[#252525] pt-4">
+      <div className="flex items-center justify-end gap-2 border-t border-[#242424] pt-4">
         <Button variant="ghost" onClick={onClose} disabled={saving}>
           Cancel
         </Button>

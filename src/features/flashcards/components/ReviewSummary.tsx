@@ -13,10 +13,10 @@ export interface ReviewSummaryProps {
 }
 
 const RATING_LABELS: { key: ReviewRating; label: string; colorClass: string }[] = [
-  { key: "again", label: "Again", colorClass: "text-[#EF4444]" },
-  { key: "hard", label: "Hard", colorClass: "text-[#F59E0B]" },
-  { key: "good", label: "Good", colorClass: "text-[#22C55E]" },
-  { key: "easy", label: "Easy", colorClass: "text-[#3B82F6]" },
+  { key: "again", label: "Again", colorClass: "text-[#F87171]" },
+  { key: "hard", label: "Hard", colorClass: "text-[#FBBF24]" },
+  { key: "good", label: "Good", colorClass: "text-[#4ADE80]" },
+  { key: "easy", label: "Easy", colorClass: "text-[#60A5FA]" },
 ];
 
 export function ReviewSummary({
@@ -26,21 +26,21 @@ export function ReviewSummary({
   onRestartSession,
 }: ReviewSummaryProps) {
   return (
-    <div className="mx-auto max-w-xl rounded-lg border border-[#252525] bg-[#101010] p-6 sm:p-8">
+    <div className="mx-auto max-w-xl rounded-lg border border-[#242424] bg-[#121212] p-6 sm:p-8">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#4ADE80]/30 bg-[#4ADE80]/10 text-[#4ADE80]">
           <CheckCircle2 className="h-5 w-5" />
         </div>
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-[#F5F5F5]">
             Session complete
           </h1>
-          <p className="text-xs text-[#A3A3A3]">{deckName}</p>
+          <p className="text-xs text-[#A1A1AA]">{deckName}</p>
         </div>
       </div>
 
-      <div className="mt-6 rounded-md border border-[#252525] bg-[#090909] p-4">
-        <p className="text-xs uppercase tracking-wider text-[#737373]">
+      <div className="mt-6 border-y border-[#242424] py-4">
+        <p className="text-xs uppercase tracking-wider text-[#8A8A93]">
           Cards reviewed
         </p>
         <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#FFFFFF]">
@@ -48,26 +48,25 @@ export function ReviewSummary({
         </p>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 divide-y divide-[#242424] border-b border-[#242424] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {RATING_LABELS.map((item) => (
-          <div
-            key={item.key}
-            className="rounded-md border border-[#252525] bg-[#090909] p-3 text-center"
-          >
-            <span className={`block font-mono text-xl font-semibold tabular-nums ${item.colorClass}`}>
+          <div key={item.key} className="px-3 py-4 text-center">
+            <span
+              className={`block font-mono text-xl font-semibold tabular-nums ${item.colorClass}`}
+            >
               {breakdown[item.key]}
             </span>
-            <span className="mt-1 block text-xs text-[#A3A3A3]">
+            <span className="mt-1 block text-xs text-[#A1A1AA]">
               {item.label}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#252525] pt-5">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/flashcards"
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-[#252525] bg-[#161616] px-3.5 text-sm text-[#F5F5F5] transition-colors hover:border-[#363636] hover:bg-[#1C1C1C]"
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-[#242424] bg-[#181818] px-3.5 text-sm text-[#F5F5F5] transition-colors hover:border-[#2F2F2F] hover:bg-[#1D1D1D]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Flashcards

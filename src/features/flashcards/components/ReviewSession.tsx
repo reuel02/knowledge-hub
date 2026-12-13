@@ -34,25 +34,25 @@ const RATING_CONFIG: {
     rating: "again",
     label: "Again",
     shortcut: "1",
-    accentClass: "hover:border-[#EF4444]/70 hover:text-[#EF4444]",
+    accentClass: "hover:border-[#F87171]/70 hover:text-[#F87171]",
   },
   {
     rating: "hard",
     label: "Hard",
     shortcut: "2",
-    accentClass: "hover:border-[#F59E0B]/70 hover:text-[#F59E0B]",
+    accentClass: "hover:border-[#FBBF24]/70 hover:text-[#FBBF24]",
   },
   {
     rating: "good",
     label: "Good",
     shortcut: "3",
-    accentClass: "hover:border-[#22C55E]/70 hover:text-[#22C55E]",
+    accentClass: "hover:border-[#4ADE80]/70 hover:text-[#4ADE80]",
   },
   {
     rating: "easy",
     label: "Easy",
     shortcut: "4",
-    accentClass: "hover:border-[#3B82F6]/70 hover:text-[#3B82F6]",
+    accentClass: "hover:border-[#60A5FA]/70 hover:text-[#60A5FA]",
   },
 ];
 
@@ -199,7 +199,7 @@ export function ReviewSession({
       <div className="mx-auto max-w-xl space-y-4">
         <Link
           href="/flashcards"
-          className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] transition-colors hover:text-[#F5F5F5]"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA] transition-colors hover:text-[#F5F5F5]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Flashcards
@@ -256,17 +256,17 @@ export function ReviewSession({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/flashcards"
-          className="inline-flex items-center gap-1.5 text-xs text-[#A3A3A3] transition-colors hover:text-[#F5F5F5]"
+          className="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA] transition-colors hover:text-[#F5F5F5]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Exit session
         </Link>
 
-        <div className="flex items-center gap-3 text-xs text-[#A3A3A3]">
+        <div className="flex items-center gap-3 text-xs text-[#A1A1AA]">
           <span className="font-medium text-[#F5F5F5]">
             {currentCard.deckName}
           </span>
-          <span className="text-[#525252]">·</span>
+          <span className="text-[#8A8A93]">·</span>
           <span className="font-mono tabular-nums">
             {remainingCount} remaining
           </span>
@@ -275,13 +275,13 @@ export function ReviewSession({
 
       {/* Progress Bar */}
       <div className="space-y-1.5">
-        <div className="h-1 w-full overflow-hidden rounded-full bg-[#161616]">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-[#181818]">
           <div
             className="h-full bg-[#FFFFFF] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <div className="flex justify-between font-mono text-[11px] text-[#737373]">
+        <div className="flex justify-between font-mono text-xs tabular-nums text-[#8A8A93]">
           <span>
             Card {currentIndex + 1} of {totalCount}
           </span>
@@ -290,7 +290,7 @@ export function ReviewSession({
       </div>
 
       {/* Main Flashcard Surface */}
-      <div className="rounded-lg border border-[#252525] bg-[#101010] p-6 sm:p-8">
+      <div className="rounded-lg border border-[#242424] bg-[#121212] p-6 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline">
@@ -314,7 +314,7 @@ export function ReviewSession({
               errorMessage={currentCard.audioError}
             />
           ) : (
-            <span className="text-[11px] text-[#525252]">
+            <span className="text-xs text-[#8A8A93]">
               Audio unlocks after checking
             </span>
           )}
@@ -322,7 +322,7 @@ export function ReviewSession({
 
         {/* Card Front / Prompt */}
         <div className="min-h-[110px] py-2">
-          <p className="mb-2 text-[11px] uppercase tracking-wider text-[#737373]">
+          <p className="mb-2 text-xs uppercase tracking-wider text-[#8A8A93]">
             {currentCard.cardType === "qa"
               ? "Question"
               : currentCard.cardType === "fill_in_blank"
@@ -349,10 +349,10 @@ export function ReviewSession({
         {(currentCard.cardType === "qa" ||
           currentCard.cardType === "fill_in_blank") &&
         !revealed ? (
-          <div className="mt-4 space-y-2 border-t border-[#252525] pt-4">
+          <div className="mt-4 space-y-2 border-t border-[#242424] pt-4">
             <label
               htmlFor="kh-review-typed-answer"
-              className="block text-xs font-medium text-[#A3A3A3]"
+              className="block text-xs font-medium text-[#A1A1AA]"
             >
               {currentCard.cardType === "fill_in_blank"
                 ? "Type the missing word or phrase"
@@ -365,7 +365,7 @@ export function ReviewSession({
                 value={typedAnswer}
                 onChange={(e) => setTypedAnswer(e.target.value)}
                 placeholder="Write your answer before checking..."
-                className="w-full rounded-md border border-[#252525] bg-[#090909] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#F5F5F5] focus:outline-none"
+                className="w-full rounded-md border border-[#242424] bg-[#090909] px-3 py-2 text-sm text-[#F5F5F5] placeholder:text-[#8A8A93] focus:border-[#F5F5F5] focus:outline-none"
               />
             ) : (
               <input
@@ -380,7 +380,7 @@ export function ReviewSession({
                   }
                 }}
                 placeholder="Missing text..."
-                className="h-10 w-full rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#F5F5F5] focus:outline-none"
+                className="h-10 w-full rounded-md border border-[#242424] bg-[#090909] px-3 text-sm text-[#F5F5F5] placeholder:text-[#8A8A93] focus:border-[#F5F5F5] focus:outline-none"
               />
             )}
           </div>
@@ -388,22 +388,22 @@ export function ReviewSession({
 
         {/* Answer Reveal Area */}
         {revealed ? (
-          <div className="mt-5 space-y-4 border-t border-[#252525] pt-5">
+          <div className="mt-5 space-y-4 border-t border-[#242424] pt-5">
             {comparison ? (
               <div
                 className={cn(
                   "rounded-md border px-3 py-2.5 text-xs",
                   comparison.level === "exact"
-                    ? "border-[#22C55E]/35 bg-[#22C55E]/10 text-[#22C55E]"
+                    ? "border-[#4ADE80]/35 bg-[#4ADE80]/10 text-[#4ADE80]"
                     : comparison.level === "close"
-                      ? "border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#F59E0B]"
-                      : "border-[#252525] bg-[#161616] text-[#A3A3A3]",
+                      ? "border-[#FBBF24]/35 bg-[#FBBF24]/10 text-[#FBBF24]"
+                      : "border-[#242424] bg-[#181818] text-[#A1A1AA]",
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{comparison.message}</span>
                   {typedAnswer.trim() ? (
-                    <span className="font-mono text-[11px] opacity-85">
+                    <span className="font-mono text-xs opacity-90">
                       Your answer: &quot;{typedAnswer.trim()}&quot;
                     </span>
                   ) : null}
@@ -412,7 +412,7 @@ export function ReviewSession({
             ) : null}
 
             <div>
-              <p className="mb-1.5 text-[11px] uppercase tracking-wider text-[#737373]">
+              <p className="mb-1.5 text-xs uppercase tracking-wider text-[#8A8A93]">
                 {currentCard.cardType === "qa"
                   ? "Expected Answer"
                   : currentCard.cardType === "fill_in_blank"
@@ -427,7 +427,7 @@ export function ReviewSession({
                   </p>
                   {currentCard.backPlain &&
                   currentCard.backPlain !== currentCard.typeData.blank_text ? (
-                    <div className="text-sm text-[#A3A3A3]">
+                    <div className="text-sm text-[#A1A1AA]">
                       <RichTextRenderer segments={currentCard.backContent} />
                     </div>
                   ) : null}
@@ -442,7 +442,7 @@ export function ReviewSession({
         ) : null}
 
         {/* Action / Rating Controls */}
-        <div className="mt-6 border-t border-[#252525] pt-5">
+        <div className="mt-6 border-t border-[#242424] pt-5">
           {!revealed ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Button
@@ -464,14 +464,18 @@ export function ReviewSession({
                 )}
               </Button>
               {currentCard.cardType === "basic" ? (
-                <span className="hidden text-xs text-[#525252] sm:inline">
-                  Press <kbd className="rounded border border-[#252525] px-1.5 py-0.5 font-mono text-[11px]">Space</kbd> to reveal
+                <span className="hidden text-xs text-[#8A8A93] sm:inline">
+                  Press{" "}
+                  <kbd className="rounded border border-[#242424] px-1.5 py-0.5 font-mono text-xs">
+                    Space
+                  </kbd>{" "}
+                  to reveal
                 </span>
               ) : null}
             </div>
           ) : (
             <div className="space-y-2.5">
-              <p className="text-xs text-[#737373]">
+              <p className="text-xs text-[#8A8A93]">
                 Rate recall difficulty (shortcuts 1–4):
               </p>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -484,14 +488,14 @@ export function ReviewSession({
                       disabled={submitting}
                       onClick={() => void handleRate(item.rating)}
                       className={cn(
-                        "flex flex-col items-center justify-center rounded-md border border-[#252525] bg-[#161616] px-3 py-2.5 text-center transition-colors disabled:opacity-50 cursor-pointer",
+                        "flex cursor-pointer flex-col items-center justify-center rounded-md border border-[#242424] bg-[#181818] px-3 py-2.5 text-center transition-colors disabled:opacity-50",
                         item.accentClass,
                       )}
                     >
                       <span className="text-sm font-medium text-[#F5F5F5]">
                         {item.label}
                       </span>
-                      <span className="mt-0.5 font-mono text-[11px] text-[#737373]">
+                      <span className="mt-0.5 font-mono text-xs tabular-nums text-[#8A8A93]">
                         {preview?.label ?? "—"} · [{item.shortcut}]
                       </span>
                     </button>

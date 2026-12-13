@@ -237,14 +237,14 @@ function FlashcardEditorForm({
                   }
                 }}
                 className={cn(
-                  "rounded-md border px-3 py-2 text-left transition-colors cursor-pointer",
+                  "cursor-pointer rounded-md border px-3 py-2 text-left transition-colors",
                   active
-                    ? "border-[#FFFFFF] bg-[#161616] text-[#FFFFFF]"
-                    : "border-[#252525] bg-[#090909] text-[#A3A3A3] hover:border-[#363636] hover:text-[#F5F5F5]",
+                    ? "border-[#FFFFFF] bg-[#181818] text-[#FFFFFF]"
+                    : "border-[#242424] bg-[#090909] text-[#A1A1AA] hover:border-[#2F2F2F] hover:text-[#F5F5F5]",
                 )}
               >
                 <span className="block text-xs font-medium">{opt.label}</span>
-                <span className="mt-0.5 block text-[11px] text-[#737373]">
+                <span className="mt-0.5 block text-xs text-[#8A8A93]">
                   {opt.hint}
                 </span>
               </button>
@@ -271,15 +271,15 @@ function FlashcardEditorForm({
         </Select>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium tracking-wide text-[#A3A3A3]">
+          <span className="text-xs font-medium tracking-wide text-[#A1A1AA]">
             Categories
           </span>
           {categories.length === 0 ? (
-            <p className="rounded-md border border-[#252525] bg-[#090909] px-3 py-2 text-xs text-[#737373]">
+            <p className="rounded-md border border-[#242424] bg-[#090909] px-3 py-2 text-xs text-[#8A8A93]">
               No categories created yet.
             </p>
           ) : (
-            <div className="flex flex-wrap gap-1.5 rounded-md border border-[#252525] bg-[#090909] p-2">
+            <div className="flex flex-wrap gap-1.5 rounded-md border border-[#242424] bg-[#090909] p-2">
               {categories.map((cat) => {
                 const selected = selectedCatIds.includes(cat.id);
                 return (
@@ -288,10 +288,10 @@ function FlashcardEditorForm({
                     type="button"
                     onClick={() => toggleCategory(cat.id)}
                     className={cn(
-                      "rounded px-2 py-1 text-xs transition-colors cursor-pointer border",
+                      "cursor-pointer rounded border px-2 py-1 text-xs transition-colors",
                       selected
-                        ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909] font-medium"
-                        : "border-[#252525] bg-[#161616] text-[#A3A3A3] hover:text-[#F5F5F5]",
+                        ? "border-[#FFFFFF] bg-[#FFFFFF] font-medium text-[#090909]"
+                        : "border-[#242424] bg-[#181818] text-[#A1A1AA] hover:text-[#F5F5F5]",
                     )}
                   >
                     {cat.name}
@@ -344,15 +344,15 @@ function FlashcardEditorForm({
         onChange={setBackSegments}
       />
 
-      <div className="rounded-md border border-[#252525] bg-[#090909]">
-        <div className="flex items-center justify-between border-b border-[#252525] px-3 py-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#737373]">
+      <div className="rounded-md border border-[#242424] bg-[#090909]">
+        <div className="flex items-center justify-between border-b border-[#242424] px-3 py-2">
+          <span className="text-xs font-medium uppercase tracking-wider text-[#8A8A93]">
             Review preview
           </span>
           <button
             type="button"
             onClick={() => setShowPreview((p) => !p)}
-            className="inline-flex items-center gap-1 text-xs text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             {showPreview ? (
               <>
@@ -368,14 +368,14 @@ function FlashcardEditorForm({
           </button>
         </div>
         {showPreview ? (
-          <div className="grid gap-3 p-3 sm:grid-cols-2">
-            <div className="rounded border border-[#252525] bg-[#101010] p-3">
-              <p className="mb-1.5 text-[10px] uppercase tracking-wider text-[#737373]">
+          <div className="grid divide-y divide-[#242424] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div className="p-3.5">
+              <p className="mb-1.5 text-xs uppercase tracking-wider text-[#8A8A93]">
                 Prompt
               </p>
               <div className="text-sm text-[#F5F5F5]">
                 {!frontPlain ? (
-                  <span className="text-[#525252]">Empty</span>
+                  <span className="text-[#8A8A93]">Empty</span>
                 ) : cardType === "fill_in_blank" && blankRange ? (
                   <MaskedRichTextRenderer
                     segments={frontSegments}
@@ -387,18 +387,18 @@ function FlashcardEditorForm({
                 )}
               </div>
             </div>
-            <div className="rounded border border-[#252525] bg-[#101010] p-3">
-              <p className="mb-1.5 text-[10px] uppercase tracking-wider text-[#737373]">
+            <div className="p-3.5">
+              <p className="mb-1.5 text-xs uppercase tracking-wider text-[#8A8A93]">
                 Answer
               </p>
-              <div className="text-sm text-[#A3A3A3]">
+              <div className="text-sm text-[#A1A1AA]">
                 {cardType === "fill_in_blank" ? (
                   <div>
                     <span className="font-mono text-[#FFFFFF]">
                       {blankRange?.text || "—"}
                     </span>
                     {backPlain ? (
-                      <div className="mt-1.5 border-t border-[#252525] pt-1.5 text-xs">
+                      <div className="mt-1.5 border-t border-[#242424] pt-1.5 text-xs">
                         <RichTextRenderer segments={backSegments} />
                       </div>
                     ) : null}
@@ -406,7 +406,7 @@ function FlashcardEditorForm({
                 ) : backPlain ? (
                   <RichTextRenderer segments={backSegments} />
                 ) : (
-                  <span className="text-[#525252]">Empty</span>
+                  <span className="text-[#8A8A93]">Empty</span>
                 )}
               </div>
             </div>
@@ -414,7 +414,7 @@ function FlashcardEditorForm({
         ) : null}
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-t border-[#252525] pt-4">
+      <div className="flex items-center justify-end gap-2 border-t border-[#242424] pt-4">
         <Button variant="ghost" onClick={onClose} disabled={saving}>
           Cancel
         </Button>

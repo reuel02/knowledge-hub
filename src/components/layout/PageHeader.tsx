@@ -17,16 +17,18 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "mb-6 flex flex-col gap-3 border-b border-[#252525] pb-5 sm:flex-row sm:items-end sm:justify-between",
+        "mb-7 flex flex-col gap-3 border-b border-[#242424] pb-5 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-[#F5F5F5] sm:text-2xl">
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-[#F5F5F5]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1 text-sm text-[#A3A3A3]">{description}</p>
+          <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-[#A1A1AA]">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? (

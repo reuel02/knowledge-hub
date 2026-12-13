@@ -49,7 +49,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { supabase, user } = await requireApiAuth();
+    const { supabase, user, timezone } = await requireApiAuth();
     const { id } = await context.params;
 
     const { data: card, error } = await supabase
@@ -83,6 +83,7 @@ export async function POST(
       existingPath: card.audio_storage_path,
       existingStatus: card.audio_status,
       force: true,
+      timeZone: timezone,
     });
 
     return jsonOk(result);

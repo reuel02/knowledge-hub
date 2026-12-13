@@ -216,7 +216,7 @@ export function TasksWorkspace({
       />
 
       {/* Tabs + today summary */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252525] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242424] pb-3">
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {(
             [
@@ -233,10 +233,10 @@ export function TasksWorkspace({
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
                 activeTab === tab.id
                   ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909]"
-                  : "border-[#252525] bg-[#101010] text-[#A3A3A3] hover:text-[#F5F5F5]",
+                  : "border-[#242424] bg-[#121212] text-[#A1A1AA] hover:text-[#F5F5F5]",
               )}
             >
               {tab.label}
@@ -244,9 +244,9 @@ export function TasksWorkspace({
           ))}
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs text-[#A3A3A3]">
+        <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
           <span>
-            Done: <strong className="text-[#22C55E]">{completedTodayCount}</strong>
+            Done: <strong className="text-[#4ADE80]">{completedTodayCount}</strong>
           </span>
           <span>
             Pending: <strong className="text-[#F5F5F5]">{pendingTodayCount}</strong>
@@ -305,12 +305,12 @@ export function TasksWorkspace({
               .map(([dateISO, items]) => (
                 <section key={dateISO} className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A3A3A3]">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
                       {dateISO === today
                         ? `Today · ${formatShortDate(dateISO)}`
                         : formatShortDate(dateISO)}
                     </h2>
-                    <span className="font-mono text-[11px] text-[#525252]">
+                    <span className="font-mono text-xs tabular-nums text-[#8A8A93]">
                       {dateISO}
                     </span>
                   </div>
@@ -356,7 +356,7 @@ export function TasksWorkspace({
             }
           />
         ) : (
-          <div className="divide-y divide-[#252525] rounded-lg border border-[#252525] bg-[#101010]">
+          <div className="divide-y divide-[#242424] rounded-lg border border-[#242424] bg-[#121212]">
             {definitions.map((task) => (
               <div
                 key={task.id}
@@ -378,9 +378,9 @@ export function TasksWorkspace({
                     </Badge>
                   </div>
                   {task.notes ? (
-                    <p className="text-xs text-[#A3A3A3]">{task.notes}</p>
+                    <p className="text-xs text-[#A1A1AA]">{task.notes}</p>
                   ) : null}
-                  <p className="font-mono text-[11px] text-[#737373]">
+                  <p className="font-mono text-xs tabular-nums text-[#8A8A93]">
                     Start: {task.start_date}
                     {task.end_date ? ` · End: ${task.end_date}` : ""}
                   </p>
@@ -411,7 +411,7 @@ export function TasksWorkspace({
                     onClick={() =>
                       setDeletingTarget({ id: task.id, title: task.title })
                     }
-                    className="hover:text-[#EF4444]"
+                    className="hover:text-[#F87171]"
                     aria-label={`Delete ${task.title}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />

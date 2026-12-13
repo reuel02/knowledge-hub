@@ -16,9 +16,17 @@ import {
 } from "@tiptap/extension-table";
 import Placeholder from "@tiptap/extension-placeholder";
 import { AlertCircle, Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import {
+  NoteAIAssistantMenu,
+  NoteAIPreviewBanner,
+  type NoteAISuggestionResult,
+} from "@/features/ai/notes-assistant/components/NoteAIAssistantPanel";
+import { useToast } from "@/hooks/useToast";
+import type { GeneratedFlashcardDraft, NoteAssistAction } from "@/types/ai";
 import type { TipTapDocument } from "@/types/database";
 import type { NotebookSummary, NoteItem } from "@/types/domain";
 import { formatRelativeTimestamp } from "@/utils/dates";
+import { markdownToTiptapDoc } from "../lib/tiptap-utils";
 import { EditorToolbar } from "./EditorToolbar";
 import {
   SLASH_COMMANDS,
@@ -41,10 +49,22 @@ export function NoteEditor({
   onNoteSaved,
   onRequestDeleteNote,
 }: NoteEditorProps) {
+  const { toast } = useToast();
   const [title, setTitle] = useState(note.title);
   const [notebookId, setNotebookId] = useState(note.notebookId);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Notes AI Assistant state
+  const [aiMenuOpen, setAiMenuOpen] = useState(false);
+  const [aiLoadingAction, setAiLoadingAction] =
+    useState<NoteAssistAction | null>(null);
+  const [hasSelection, setHasSelection] = useState(false);
+  const [aiResult, setAiResult] = useState<NoteAISuggestionResult | null>(null);
+  const aiSelectionRef = useRef<{ from: number; to: number }>({
+    from: 0,
+    to: 0,
+  });
 
   // Slash command menu state
   const [slashState, setSlashState] = useState<{
@@ -222,6 +242,10 @@ export function NoteEditor({
         return false;
       },
     },
+    onSelectionUpdate: ({ editor: activeEditor }) => {
+      const { from, to } = activeEditor.state.selection;
+      setHasSelection(to > from);
+    },
     onUpdate: ({ editor: activeEditor }) => {
       const json = activeEditor.getJSON() as TipTapDocument;
       const plainText = activeEditor.getText();
@@ -310,6 +334,102 @@ export function NoteEditor({
     void performSave(nextPayload);
   };
 
+  const handleRunNoteAI = async (
+    action: NoteAssistAction,
+    customPrompt?: string,
+  ) => {
+    if (!editor) return;
+    setAiMenuOpen(false);
+    setAiLoadingAction(action);
+
+    const { from, to } = editor.state.selection;
+    const selectedText =
+      to > from ? editor.state.doc.textBetween(from, to, "\n") : "";
+    const noteText = editor.getText();
+    aiSelectionRef.current = { from, to };
+
+    try {
+      const res = await fetch("/api/ai/notes/assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          noteTitle: title.trim() || undefined,
+          selectedText: selectedText.trim() || undefined,
+          noteText: noteText.trim() || undefined,
+          customPrompt,
+        }),
+      });
+      const payload = (await res.json()) as {
+        action?: NoteAssistAction;
+        suggestion?: string;
+        drafts?: GeneratedFlashcardDraft[];
+        suggestedDeckName?: string;
+        model?: string;
+        wasDowngraded?: boolean;
+        estimatedCostUsd?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(payload.error || "Failed to get AI assistance.");
+      }
+
+      setAiResult({
+        action,
+        customPrompt,
+        usedSelection: Boolean(selectedText.trim()),
+        suggestion: payload.suggestion,
+        drafts: payload.drafts,
+        suggestedDeckName: payload.suggestedDeckName,
+        model: payload.model ?? "",
+        wasDowngraded: Boolean(payload.wasDowngraded),
+        estimatedCostUsd: payload.estimatedCostUsd ?? 0,
+      });
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Notes AI request failed",
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setAiLoadingAction(null);
+    }
+  };
+
+  const handleReplaceFromAI = (text: string, usedSelection: boolean) => {
+    if (!editor) return;
+    if (usedSelection && aiSelectionRef.current.to > aiSelectionRef.current.from) {
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(aiSelectionRef.current, text)
+        .run();
+    } else {
+      const doc = markdownToTiptapDoc(text);
+      editor.commands.setContent(doc);
+      const plainText = editor.getText();
+      scheduleAutosave({
+        noteId: note.id,
+        title: latestPayloadRef.current.title,
+        notebookId: latestPayloadRef.current.notebookId,
+        content: editor.getJSON() as TipTapDocument,
+        plainText,
+      });
+    }
+    setAiResult(null);
+  };
+
+  const handleInsertBelowFromAI = (text: string) => {
+    if (!editor) return;
+    const doc = markdownToTiptapDoc(text);
+    const insertPos =
+      aiSelectionRef.current.to > aiSelectionRef.current.from
+        ? aiSelectionRef.current.to
+        : editor.state.doc.content.size;
+    editor.chain().focus().insertContentAt(insertPos, doc.content).run();
+    setAiResult(null);
+  };
+
   const handleSelectSlashItem = (item: SlashCommandItem) => {
     if (!editor) return;
     editor
@@ -322,15 +442,15 @@ export function NoteEditor({
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#252525] bg-[#090909]">
+    <div className="flex h-full flex-col rounded-lg border border-[#242424] bg-[#090909]">
       {/* Note Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252525] bg-[#101010] px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#737373]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-lg border-b border-[#242424] bg-[#121212] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#8A8A93]">
           <select
             aria-label="Move note to notebook"
             value={notebookId}
             onChange={(e) => handleNotebookMove(e.target.value)}
-            className="h-7 rounded border border-[#252525] bg-[#090909] px-2 text-xs text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
+            className="h-7 rounded border border-[#242424] bg-[#090909] px-2 text-xs text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
           >
             {notebooks.map((nb) => (
               <option key={nb.id} value={nb.id}>
@@ -339,17 +459,25 @@ export function NoteEditor({
             ))}
           </select>
 
-          <span className="hidden font-mono text-[11px] sm:inline">
+          <span className="hidden font-mono text-xs sm:inline">
             Created {formatRelativeTimestamp(note.createdAt)} · Updated{" "}
             {formatRelativeTimestamp(note.updatedAt)}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
+          <NoteAIAssistantMenu
+            menuOpen={aiMenuOpen}
+            onToggleMenu={() => setAiMenuOpen((p) => !p)}
+            loadingAction={aiLoadingAction}
+            hasSelection={hasSelection}
+            onRunAction={handleRunNoteAI}
+          />
+
           {/* Discrete autosave indicator */}
           <div aria-live="polite" className="flex items-center gap-1.5 text-xs">
             {saveStatus === "saving" ? (
-              <span className="inline-flex items-center gap-1 text-[#A3A3A3]">
+              <span className="inline-flex items-center gap-1 text-[#A1A1AA]">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 Saving...
               </span>
@@ -358,17 +486,17 @@ export function NoteEditor({
                 type="button"
                 onClick={() => void performSave(latestPayloadRef.current)}
                 title={saveError || "Retry saving note"}
-                className="inline-flex items-center gap-1 rounded border border-[#EF4444]/40 bg-[#EF4444]/10 px-2 py-0.5 text-[#EF4444] cursor-pointer"
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#F87171]/40 bg-[#F87171]/10 px-2 py-0.5 text-[#F87171]"
               >
                 <AlertCircle className="h-3 w-3" />
                 <span>Error saving</span>
                 <RefreshCw className="ml-0.5 h-3 w-3" />
               </button>
             ) : saveStatus === "dirty" ? (
-              <span className="text-[#737373]">Unsaved changes...</span>
+              <span className="text-[#8A8A93]">Unsaved changes...</span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[#737373]">
-                <Check className="h-3 w-3 text-[#22C55E]" />
+              <span className="inline-flex items-center gap-1 text-[#8A8A93]">
+                <Check className="h-3 w-3 text-[#4ADE80]" />
                 Saved
               </span>
             )}
@@ -377,7 +505,7 @@ export function NoteEditor({
           <button
             type="button"
             onClick={() => onRequestDeleteNote(note)}
-            className="rounded p-1.5 text-[#737373] transition-colors hover:bg-[#161616] hover:text-[#EF4444] cursor-pointer"
+            className="cursor-pointer rounded p-1.5 text-[#8A8A93] transition-colors hover:bg-[#181818] hover:text-[#F87171]"
             aria-label="Delete note"
             title="Delete note"
           >
@@ -389,16 +517,31 @@ export function NoteEditor({
       {/* Formatting Toolbar */}
       <EditorToolbar editor={editor} />
 
+      {/* Non-destructive AI Suggestion Preview */}
+      {aiResult ? (
+        <NoteAIPreviewBanner
+          key={`${aiResult.action}-${aiResult.model}-${aiResult.suggestion?.slice(0, 20) ?? "cards"}`}
+          result={aiResult}
+          loading={aiLoadingAction !== null}
+          onReplaceTarget={handleReplaceFromAI}
+          onInsertBelow={handleInsertBelowFromAI}
+          onRegenerate={() =>
+            void handleRunNoteAI(aiResult.action, aiResult.customPrompt)
+          }
+          onDiscard={() => setAiResult(null)}
+        />
+      ) : null}
+
       {/* Title + Editor Canvas */}
       <div className="relative flex-1 overflow-y-auto">
-        <div className="border-b border-[#252525]/60 px-5 pt-5 pb-3 sm:px-8 sm:pt-6">
+        <div className="border-b border-[#242424]/70 px-5 pt-5 pb-3 sm:px-8 sm:pt-6">
           <input
             type="text"
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             placeholder="Untitled note"
             aria-label="Note title"
-            className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[#FFFFFF] placeholder:text-[#525252] focus:outline-none"
+            className="w-full bg-transparent text-2xl font-semibold tracking-tight text-[#FFFFFF] placeholder:text-[#8A8A93] focus:outline-none"
           />
         </div>
 

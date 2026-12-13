@@ -117,9 +117,9 @@ export function SlashCommandMenu({
     <div
       role="listbox"
       aria-label="Insert block"
-      className="z-40 w-64 rounded-lg border border-[#252525] bg-[#161616] p-1.5"
+      className="z-40 w-64 rounded-lg border border-[#242424] bg-[#181818] p-1.5"
     >
-      <p className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#737373]">
+      <p className="px-2 py-1 text-xs font-medium uppercase tracking-wider text-[#8A8A93]">
         Insert block
       </p>
       <div className="max-h-60 overflow-y-auto">
@@ -134,20 +134,20 @@ export function SlashCommandMenu({
               onSelect(item);
             }}
             className={cn(
-              "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors",
               idx === selectedIndex
-                ? "bg-[#252525] text-[#FFFFFF]"
-                : "text-[#A3A3A3] hover:bg-[#1C1C1C] hover:text-[#F5F5F5]",
+                ? "bg-[#242424] text-[#FFFFFF]"
+                : "text-[#A1A1AA] hover:bg-[#1D1D1D] hover:text-[#F5F5F5]",
             )}
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#252525] bg-[#101010] text-[#F5F5F5]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#242424] bg-[#121212] text-[#F5F5F5]">
               {item.icon}
             </span>
             <span className="min-w-0">
               <span className="block text-xs font-medium text-[#F5F5F5]">
                 {item.label}
               </span>
-              <span className="block truncate text-[10px] text-[#737373]">
+              <span className="block truncate text-xs text-[#8A8A93]">
                 {item.description}
               </span>
             </span>

@@ -12,6 +12,7 @@ export interface TaskItemProps {
   onEdit?: (taskId: string) => void;
   onDelete?: (taskId: string, title: string) => void;
   showDateLabel?: boolean;
+  flat?: boolean;
 }
 
 export function TaskItem({
@@ -21,16 +22,22 @@ export function TaskItem({
   onEdit,
   onDelete,
   showDateLabel = false,
+  flat = false,
 }: TaskItemProps) {
   const isCompleted = occurrence.status === "completed";
 
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-3 rounded-md border px-3.5 py-3 transition-colors",
-        isCompleted
-          ? "border-[#252525]/70 bg-[#090909]"
-          : "border-[#252525] bg-[#101010] hover:border-[#363636]",
+        "flex items-start justify-between gap-3 transition-colors",
+        flat
+          ? "py-3"
+          : cn(
+              "rounded-md border px-3.5 py-3",
+              isCompleted
+                ? "border-[#242424]/80 bg-[#090909]"
+                : "border-[#242424] bg-[#121212] hover:border-[#2F2F2F]",
+            ),
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -46,10 +53,10 @@ export function TaskItem({
           disabled={pendingToggle}
           onClick={() => void onToggle(occurrence)}
           className={cn(
-            "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer disabled:opacity-50",
+            "mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border transition-colors disabled:opacity-50",
             isCompleted
-              ? "border-[#22C55E] bg-[#22C55E] text-[#090909]"
-              : "border-[#363636] bg-[#161616] text-transparent hover:border-[#FFFFFF]",
+              ? "border-[#4ADE80] bg-[#4ADE80] text-[#090909]"
+              : "border-[#2F2F2F] bg-[#181818] text-transparent hover:border-[#FFFFFF]",
           )}
         >
           {pendingToggle ? (
@@ -65,7 +72,7 @@ export function TaskItem({
               className={cn(
                 "text-sm font-medium leading-snug",
                 isCompleted
-                  ? "text-[#737373] line-through"
+                  ? "text-[#8A8A93] line-through"
                   : "text-[#F5F5F5]",
               )}
             >
@@ -73,7 +80,7 @@ export function TaskItem({
             </span>
             <Badge variant="neutral">{occurrence.recurrenceSummary}</Badge>
             {showDateLabel ? (
-              <span className="font-mono text-[11px] text-[#737373]">
+              <span className="font-mono text-xs tabular-nums text-[#8A8A93]">
                 {occurrence.occurrenceDate}
               </span>
             ) : null}
@@ -83,7 +90,7 @@ export function TaskItem({
             <p
               className={cn(
                 "mt-1 text-xs leading-relaxed whitespace-pre-wrap",
-                isCompleted ? "text-[#525252]" : "text-[#A3A3A3]",
+                isCompleted ? "text-[#8A8A93]" : "text-[#A1A1AA]",
               )}
             >
               {occurrence.notes}
@@ -100,7 +107,7 @@ export function TaskItem({
             onClick={() => void onToggle(occurrence)}
             title="Undo completion"
             aria-label={`Undo completion for ${occurrence.title}`}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[#A3A3A3] transition-colors hover:bg-[#161616] hover:text-[#F5F5F5] cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs text-[#A1A1AA] transition-colors hover:bg-[#181818] hover:text-[#F5F5F5]"
           >
             <RotateCcw className="h-3 w-3" />
             <span className="hidden sm:inline">Undo</span>
@@ -111,7 +118,7 @@ export function TaskItem({
           <button
             type="button"
             onClick={() => onEdit(occurrence.taskId)}
-            className="rounded p-1.5 text-[#737373] transition-colors hover:bg-[#161616] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded p-1.5 text-[#8A8A93] transition-colors hover:bg-[#181818] hover:text-[#F5F5F5]"
             aria-label={`Edit task ${occurrence.title}`}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -122,7 +129,7 @@ export function TaskItem({
           <button
             type="button"
             onClick={() => onDelete(occurrence.taskId, occurrence.title)}
-            className="rounded p-1.5 text-[#737373] transition-colors hover:bg-[#161616] hover:text-[#EF4444] cursor-pointer"
+            className="cursor-pointer rounded p-1.5 text-[#8A8A93] transition-colors hover:bg-[#181818] hover:text-[#F87171]"
             aria-label={`Delete task ${occurrence.title}`}
           >
             <Trash2 className="h-3.5 w-3.5" />

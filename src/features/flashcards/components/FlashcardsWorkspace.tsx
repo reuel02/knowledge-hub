@@ -9,9 +9,11 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Tag,
   Trash2,
 } from "lucide-react";
+import { AIFlashcardGeneratorModal } from "@/features/ai/flashcard-generator/components/AIFlashcardGeneratorModal";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AudioPlayerButton } from "@/components/shared/AudioPlayerButton";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
@@ -85,6 +87,7 @@ export function FlashcardsWorkspace({
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
 
   const [cardModalOpen, setCardModalOpen] = useState(false);
+  const [aiGeneratorOpen, setAiGeneratorOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<FlashcardItem | null>(null);
   const [deletingCard, setDeletingCard] = useState<FlashcardItem | null>(null);
   const [deletingCardLoading, setDeletingCardLoading] = useState(false);
@@ -253,6 +256,13 @@ export function FlashcardsWorkspace({
               <Plus className="h-3.5 w-3.5" />
               New card
             </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setAiGeneratorOpen(true)}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Generate with AI
+            </Button>
             <Link
               href="/flashcards/review"
               className="inline-flex h-9 items-center gap-2 rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909] transition-colors hover:bg-[#E5E5E5]"
@@ -269,11 +279,11 @@ export function FlashcardsWorkspace({
         <div className="flex items-center justify-between">
           <h2
             id="decks-heading"
-            className="text-sm font-semibold uppercase tracking-wider text-[#A3A3A3]"
+            className="text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]"
           >
             Decks
           </h2>
-          <span className="font-mono text-xs text-[#737373]">
+          <span className="font-mono text-xs tabular-nums text-[#8A8A93]">
             {decks.length} {decks.length === 1 ? "deck" : "decks"}
           </span>
         </div>
@@ -301,7 +311,7 @@ export function FlashcardsWorkspace({
             {decks.map((deck) => (
               <div
                 key={deck.id}
-                className="flex flex-col justify-between rounded-lg border border-[#252525] bg-[#101010] p-4 transition-colors hover:border-[#363636]"
+                className="flex flex-col justify-between rounded-lg border border-[#242424] bg-[#121212] p-4 transition-colors hover:border-[#2F2F2F]"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -312,7 +322,7 @@ export function FlashcardsWorkspace({
                           prev === deck.id ? "all" : deck.id,
                         )
                       }
-                      className="min-w-0 text-left cursor-pointer"
+                      className="min-w-0 cursor-pointer text-left"
                     >
                       <h3 className="truncate text-sm font-semibold text-[#F5F5F5] hover:underline">
                         {deck.name}
@@ -325,7 +335,7 @@ export function FlashcardsWorkspace({
                           setEditingDeck(deck);
                           setDeckModalOpen(true);
                         }}
-                        className="rounded p-1 text-[#737373] transition-colors hover:bg-[#161616] hover:text-[#F5F5F5] cursor-pointer"
+                        className="cursor-pointer rounded p-1 text-[#8A8A93] transition-colors hover:bg-[#181818] hover:text-[#F5F5F5]"
                         aria-label={`Edit deck ${deck.name}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -333,7 +343,7 @@ export function FlashcardsWorkspace({
                       <button
                         type="button"
                         onClick={() => setDeletingDeck(deck)}
-                        className="rounded p-1 text-[#737373] transition-colors hover:bg-[#161616] hover:text-[#EF4444] cursor-pointer"
+                        className="cursor-pointer rounded p-1 text-[#8A8A93] transition-colors hover:bg-[#181818] hover:text-[#F87171]"
                         aria-label={`Delete deck ${deck.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -341,52 +351,44 @@ export function FlashcardsWorkspace({
                     </div>
                   </div>
                   {deck.description ? (
-                    <p className="mt-1 line-clamp-2 text-xs text-[#737373]">
+                    <p className="mt-1 line-clamp-2 text-xs text-[#8A8A93]">
                       {deck.description}
                     </p>
                   ) : null}
                 </div>
 
                 <div className="mt-4 space-y-3">
-                  <div className="grid grid-cols-4 gap-2 border-t border-[#252525] pt-3 text-center">
+                  <div className="grid grid-cols-4 divide-x divide-[#242424] border-t border-[#242424] pt-3 text-center">
                     <div>
                       <span className="block font-mono text-sm font-semibold tabular-nums text-[#F5F5F5]">
                         {deck.totalCards}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider text-[#737373]">
-                        Total
-                      </span>
+                      <span className="text-xs text-[#8A8A93]">Total</span>
                     </div>
                     <div>
-                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#3B82F6]">
+                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#60A5FA]">
                         {deck.newCards}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider text-[#737373]">
-                        New
-                      </span>
+                      <span className="text-xs text-[#8A8A93]">New</span>
                     </div>
                     <div>
-                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#F59E0B]">
+                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#FBBF24]">
                         {deck.learningCards}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider text-[#737373]">
-                        Learn
-                      </span>
+                      <span className="text-xs text-[#8A8A93]">Learn</span>
                     </div>
                     <div>
-                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#22C55E]">
+                      <span className="block font-mono text-sm font-semibold tabular-nums text-[#4ADE80]">
                         {deck.dueCards}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider text-[#737373]">
-                        Due
-                      </span>
+                      <span className="text-xs text-[#8A8A93]">Due</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/flashcards/review?deckId=${deck.id}`}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-[#252525] bg-[#161616] text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#363636] hover:bg-[#1C1C1C]"
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-[#242424] bg-[#181818] text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#2F2F2F] hover:bg-[#1D1D1D]"
                     >
                       <Play className="h-3 w-3" />
                       Study deck
@@ -415,26 +417,26 @@ export function FlashcardsWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="library-heading"
-            className="text-sm font-semibold uppercase tracking-wider text-[#A3A3A3]"
+            className="text-sm font-semibold uppercase tracking-wider text-[#A1A1AA]"
           >
             Card Library
           </h2>
-          <span className="font-mono text-xs text-[#737373]">
+          <span className="font-mono text-xs tabular-nums text-[#8A8A93]">
             {cards.length} {cards.length === 1 ? "card" : "cards"}
           </span>
         </div>
 
         {/* Filter Bar */}
-        <div className="grid gap-2.5 rounded-lg border border-[#252525] bg-[#101010] p-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative sm:col-span-2 lg:col-span-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#525252]" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#8A8A93]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search cards..."
               aria-label="Search flashcards"
-              className="h-9 w-full rounded-md border border-[#252525] bg-[#090909] pl-9 pr-3 text-sm text-[#F5F5F5] placeholder:text-[#525252] focus:border-[#F5F5F5] focus:outline-none"
+              className="h-9 w-full rounded-md border border-[#242424] bg-[#121212] pl-9 pr-3 text-sm text-[#F5F5F5] placeholder:text-[#8A8A93] focus:border-[#F5F5F5] focus:outline-none"
             />
           </div>
 
@@ -442,7 +444,7 @@ export function FlashcardsWorkspace({
             aria-label="Filter by deck"
             value={deckFilter}
             onChange={(e) => setDeckFilter(e.target.value)}
-            className="h-9 rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
+            className="h-9 rounded-md border border-[#242424] bg-[#121212] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
           >
             <option value="all">All decks</option>
             {decks.map((d) => (
@@ -456,7 +458,7 @@ export function FlashcardsWorkspace({
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-9 rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
+            className="h-9 rounded-md border border-[#242424] bg-[#121212] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
           >
             <option value="all">All categories</option>
             {categories.map((c) => (
@@ -472,7 +474,7 @@ export function FlashcardsWorkspace({
             onChange={(e) =>
               setTypeFilter(e.target.value as CardType | "all")
             }
-            className="h-9 rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
+            className="h-9 rounded-md border border-[#242424] bg-[#121212] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
           >
             <option value="all">All card types</option>
             <option value="basic">Basic Review</option>
@@ -486,7 +488,7 @@ export function FlashcardsWorkspace({
             onChange={(e) =>
               setStateFilter(e.target.value as CardSchedulingState | "all")
             }
-            className="h-9 rounded-md border border-[#252525] bg-[#090909] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
+            className="h-9 rounded-md border border-[#242424] bg-[#121212] px-3 text-sm text-[#F5F5F5] focus:border-[#F5F5F5] focus:outline-none"
           >
             <option value="all">All states</option>
             <option value="new">New</option>
@@ -528,7 +530,7 @@ export function FlashcardsWorkspace({
             }
           />
         ) : (
-          <div className="divide-y divide-[#252525] rounded-lg border border-[#252525] bg-[#101010]">
+          <div className="divide-y divide-[#242424] rounded-lg border border-[#242424] bg-[#121212]">
             {cards.map((card) => {
               const stateInfo = STATE_BADGE_MAP[card.scheduling.state];
               const isBlank =
@@ -569,7 +571,7 @@ export function FlashcardsWorkspace({
                       )}
                     </div>
 
-                    <div className="text-xs leading-relaxed text-[#A3A3A3]">
+                    <div className="text-xs leading-relaxed text-[#A1A1AA]">
                       {card.cardType === "fill_in_blank" ? (
                         <span>
                           Blank:{" "}
@@ -589,14 +591,14 @@ export function FlashcardsWorkspace({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[11px] text-[#737373]">
-                      <span className="font-mono">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-[#8A8A93]">
+                      <span className="font-mono tabular-nums">
                         Next review:{" "}
                         {card.scheduling.state === "new"
                           ? "Ready now"
                           : formatRelativeTimestamp(card.scheduling.due)}
                       </span>
-                      <span className="font-mono">
+                      <span className="font-mono tabular-nums">
                         Reps: {card.scheduling.reps}
                       </span>
                     </div>
@@ -631,7 +633,7 @@ export function FlashcardsWorkspace({
                         onChange={(e) =>
                           void handleMoveCardDeck(card.id, e.target.value)
                         }
-                        className="h-8 max-w-[130px] rounded-md border border-[#252525] bg-[#161616] px-2 text-xs text-[#A3A3A3] focus:border-[#F5F5F5] focus:outline-none"
+                        className="h-8 max-w-[130px] rounded-md border border-[#242424] bg-[#181818] px-2 text-xs text-[#A1A1AA] focus:border-[#F5F5F5] focus:outline-none"
                       >
                         {decks.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -657,7 +659,7 @@ export function FlashcardsWorkspace({
                       size="sm"
                       variant="ghost"
                       onClick={() => setDeletingCard(card)}
-                      className="text-[#A3A3A3] hover:text-[#EF4444]"
+                      className="text-[#A1A1AA] hover:text-[#F87171]"
                       aria-label="Delete flashcard"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -692,6 +694,14 @@ export function FlashcardsWorkspace({
         categories={categories}
         defaultDeckId={deckFilter !== "all" ? deckFilter : undefined}
         editingCard={editingCard}
+        onSaved={refreshAll}
+      />
+
+      <AIFlashcardGeneratorModal
+        open={aiGeneratorOpen}
+        onClose={() => setAiGeneratorOpen(false)}
+        decks={decks}
+        defaultDeckId={deckFilter !== "all" ? deckFilter : undefined}
         onSaved={refreshAll}
       />
 

@@ -68,10 +68,10 @@ function ToolbarButton({
       aria-label={title}
       aria-pressed={active}
       className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded border text-xs transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-35",
+        "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-35",
         active
           ? "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909]"
-          : "border-transparent bg-transparent text-[#A3A3A3] hover:border-[#252525] hover:bg-[#161616] hover:text-[#F5F5F5]",
+          : "border-transparent bg-transparent text-[#A1A1AA] hover:border-[#242424] hover:bg-[#181818] hover:text-[#F5F5F5]",
       )}
     >
       {children}
@@ -123,7 +123,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
   };
 
   return (
-    <div className="relative border-b border-[#252525] bg-[#101010] px-3 py-2">
+    <div className="relative border-b border-[#242424] bg-[#121212] px-3 py-2">
       <div className="flex flex-wrap items-center gap-0.5">
         {/* Blocks */}
         <ToolbarButton
@@ -161,7 +161,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
           <Heading3 className="h-3.5 w-3.5" />
         </ToolbarButton>
 
-        <span className="mx-1 h-4 w-px bg-[#252525]" aria-hidden="true" />
+        <span className="mx-1 h-4 w-px bg-[#242424]" aria-hidden="true" />
 
         {/* Marks */}
         <ToolbarButton
@@ -207,7 +207,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             <Palette className="h-3.5 w-3.5" />
           </ToolbarButton>
           {showColorMenu ? (
-            <div className="absolute left-0 top-9 z-30 flex items-center gap-1 rounded-md border border-[#252525] bg-[#161616] p-1.5">
+            <div className="absolute left-0 top-9 z-30 flex items-center gap-1 rounded-md border border-[#242424] bg-[#181818] p-1.5">
               {TEXT_COLORS.map((c) => (
                 <button
                   key={c.label}
@@ -222,10 +222,10 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
                     }
                     setShowColorMenu(false);
                   }}
-                  className="h-5 w-5 rounded border border-[#363636] text-[10px] font-mono cursor-pointer"
+                  className="h-5 w-5 cursor-pointer rounded border border-[#2F2F2F] font-mono text-xs"
                   style={{
                     backgroundColor: c.value || "#090909",
-                    color: c.value ? "#090909" : "#A3A3A3",
+                    color: c.value ? "#090909" : "#A1A1AA",
                   }}
                 >
                   {!c.value ? "×" : ""}
@@ -249,7 +249,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             <Highlighter className="h-3.5 w-3.5" />
           </ToolbarButton>
           {showHighlightMenu ? (
-            <div className="absolute left-0 top-9 z-30 flex items-center gap-1 rounded-md border border-[#252525] bg-[#161616] p-1.5">
+            <div className="absolute left-0 top-9 z-30 flex items-center gap-1 rounded-md border border-[#242424] bg-[#181818] p-1.5">
               {HIGHLIGHT_COLORS.map((h) => (
                 <button
                   key={h.label}
@@ -268,7 +268,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
                     }
                     setShowHighlightMenu(false);
                   }}
-                  className="h-5 w-5 rounded border border-[#363636] text-[10px] font-mono text-[#A3A3A3] cursor-pointer"
+                  className="h-5 w-5 cursor-pointer rounded border border-[#2F2F2F] font-mono text-xs text-[#A1A1AA]"
                   style={{ backgroundColor: h.value || "#090909" }}
                 >
                   {!h.value ? "×" : ""}
@@ -278,7 +278,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
           ) : null}
         </div>
 
-        <span className="mx-1 h-4 w-px bg-[#252525]" aria-hidden="true" />
+        <span className="mx-1 h-4 w-px bg-[#242424]" aria-hidden="true" />
 
         {/* Lists & Structure */}
         <ToolbarButton
@@ -354,13 +354,13 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
 
       {/* Contextual Table Controls */}
       {isInTable ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#252525] pt-2 text-[11px]">
-          <span className="font-mono text-[#737373]">Table:</span>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#242424] pt-2 text-xs">
+          <span className="font-mono text-[#8A8A93]">Table:</span>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().addColumnAfter().run()}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             + Col
           </button>
@@ -368,7 +368,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().deleteColumn().run()}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             - Col
           </button>
@@ -376,7 +376,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().addRowAfter().run()}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             + Row
           </button>
@@ -384,7 +384,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().deleteRow().run()}
-            className="rounded border border-[#252525] bg-[#161616] px-2 py-0.5 text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="cursor-pointer rounded border border-[#242424] bg-[#181818] px-2 py-0.5 text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             - Row
           </button>
@@ -392,7 +392,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor.chain().focus().deleteTable().run()}
-            className="inline-flex items-center gap-1 rounded border border-[#EF4444]/30 bg-[#EF4444]/10 px-2 py-0.5 text-[#EF4444] cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#F87171]/30 bg-[#F87171]/10 px-2 py-0.5 text-[#F87171]"
           >
             <Trash2 className="h-3 w-3" />
             Delete table
@@ -404,25 +404,25 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
       {showLinkInput ? (
         <form
           onSubmit={handleApplyLink}
-          className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#252525] pt-2"
+          className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#242424] pt-2"
         >
           <input
             type="url"
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="https://example.com"
-            className="h-7 min-w-[200px] flex-1 rounded border border-[#252525] bg-[#090909] px-2.5 text-xs text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
+            className="h-7 min-w-[200px] flex-1 rounded border border-[#242424] bg-[#090909] px-2.5 text-xs text-[#F5F5F5] focus:border-[#FFFFFF] focus:outline-none"
           />
           <button
             type="submit"
-            className="h-7 rounded border border-[#FFFFFF] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#090909] cursor-pointer"
+            className="h-7 cursor-pointer rounded border border-[#FFFFFF] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#090909]"
           >
             Apply link
           </button>
           <button
             type="button"
             onClick={() => setShowLinkInput(false)}
-            className="h-7 rounded border border-[#252525] px-2.5 text-xs text-[#A3A3A3] hover:text-[#F5F5F5] cursor-pointer"
+            className="h-7 cursor-pointer rounded border border-[#242424] px-2.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F5]"
           >
             Cancel
           </button>

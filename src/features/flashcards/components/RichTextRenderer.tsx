@@ -46,7 +46,7 @@ export function MaskedRichTextRenderer({
   return (
     <span className={cn("whitespace-pre-wrap break-words", className)}>
       <RichTextRenderer segments={masked.before} />
-      <span className="mx-1 inline-flex min-w-[5rem] items-center justify-center rounded border border-dashed border-[#525252] bg-[#161616] px-2 py-0.5 font-mono text-sm tracking-widest text-[#A3A3A3]">
+      <span className="mx-1 inline-flex min-w-[5rem] items-center justify-center rounded border border-dashed border-[#8A8A93] bg-[#181818] px-2 py-0.5 font-mono text-sm tracking-widest text-[#A1A1AA]">
         {masked.blankPlaceholder}
       </span>
       <RichTextRenderer segments={masked.after} />

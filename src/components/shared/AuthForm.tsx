@@ -27,29 +27,29 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
 
   if (!supabaseConfigured) {
     return (
-      <div className="rounded-lg border border-[#252525] bg-[#101010] p-6">
+      <div className="rounded-lg border border-[#242424] bg-[#121212] p-6">
         <div className="flex items-start gap-3">
-          <Terminal className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
+          <Terminal className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" />
           <div>
             <h1 className="text-sm font-semibold text-[#F5F5F5]">
               Supabase configuration required
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#A3A3A3]">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
               Set{" "}
-              <code className="rounded bg-[#161616] px-1 py-0.5 font-mono text-[#F5F5F5]">
+              <code className="rounded bg-[#181818] px-1 py-0.5 font-mono text-[#F5F5F5]">
                 NEXT_PUBLIC_SUPABASE_URL
               </code>{" "}
               and{" "}
-              <code className="rounded bg-[#161616] px-1 py-0.5 font-mono text-[#F5F5F5]">
+              <code className="rounded bg-[#181818] px-1 py-0.5 font-mono text-[#F5F5F5]">
                 NEXT_PUBLIC_SUPABASE_ANON_KEY
               </code>{" "}
               in <code className="font-mono text-[#F5F5F5]">.env.local</code>, then
               apply the SQL migrations in{" "}
               <code className="font-mono text-[#F5F5F5]">supabase/migrations/</code>.
             </p>
-            <p className="mt-3 text-xs text-[#737373]">
-              See <code className="font-mono text-[#A3A3A3]">.env.example</code> and{" "}
-              <code className="font-mono text-[#A3A3A3]">README.md</code> for full
+            <p className="mt-3 text-xs text-[#8A8A93]">
+              See <code className="font-mono text-[#A1A1AA]">.env.example</code> and{" "}
+              <code className="font-mono text-[#A1A1AA]">README.md</code> for full
               instructions.
             </p>
           </div>
@@ -133,12 +133,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   };
 
   return (
-    <div className="rounded-lg border border-[#252525] bg-[#101010] p-6">
+    <div className="rounded-lg border border-[#242424] bg-[#121212] p-6">
       <div className="mb-5">
         <h1 className="text-lg font-semibold tracking-tight text-[#F5F5F5]">
           {mode === "login" ? "Sign in" : "Create account"}
         </h1>
-        <p className="mt-1 text-xs text-[#A3A3A3]">
+        <p className="mt-1 text-xs text-[#A1A1AA]">
           {mode === "login"
             ? "Access your personal study workspace."
             : "Start organizing your flashcards, tasks, goals, and notes."}
@@ -148,7 +148,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
       {error ? (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2 rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2.5 text-xs text-[#EF4444]"
+          className="mb-4 flex items-start gap-2 rounded-md border border-[#F87171]/40 bg-[#F87171]/10 px-3 py-2.5 text-xs text-[#F87171]"
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
@@ -158,7 +158,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
       {notice ? (
         <div
           role="status"
-          className="mb-4 rounded-md border border-[#22C55E]/40 bg-[#22C55E]/10 px-3 py-2.5 text-xs text-[#22C55E]"
+          className="mb-4 rounded-md border border-[#4ADE80]/40 bg-[#4ADE80]/10 px-3 py-2.5 text-xs text-[#4ADE80]"
         >
           {notice}
         </div>
@@ -207,7 +207,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
         </Button>
       </form>
 
-      <div className="mt-5 border-t border-[#252525] pt-4 text-center text-xs text-[#A3A3A3]">
+      <div className="mt-5 border-t border-[#242424] pt-4 text-center text-xs text-[#A1A1AA]">
         {mode === "login" ? (
           <>
             Don&apos;t have an account?{" "}

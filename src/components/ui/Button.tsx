@@ -15,13 +15,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#FFFFFF] text-[#090909] border border-[#FFFFFF] hover:bg-[#E5E5E5] active:bg-[#D4D4D4] font-medium",
+    "bg-[#FFFFFF] text-[#090909] border border-[#FFFFFF] hover:bg-[#E4E4E7] active:bg-[#D4D4D8] font-medium",
   secondary:
-    "bg-[#161616] text-[#F5F5F5] border border-[#252525] hover:bg-[#1C1C1C] hover:border-[#363636] active:bg-[#222222]",
+    "bg-[#121212] text-[#F5F5F5] border border-[#242424] hover:bg-[#181818] hover:border-[#363636] active:bg-[#202020]",
   ghost:
-    "bg-transparent text-[#A3A3A3] border border-transparent hover:bg-[#161616] hover:text-[#F5F5F5]",
+    "bg-transparent text-[#A1A1AA] border border-transparent hover:bg-[#161616] hover:text-[#F5F5F5]",
   danger:
-    "bg-[#161616] text-[#EF4444] border border-[#EF4444]/35 hover:bg-[#EF4444]/10 hover:border-[#EF4444]/60",
+    "bg-[#121212] text-[#F87171] border border-[#EF4444]/35 hover:bg-[#EF4444]/12 hover:border-[#EF4444]/60",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -57,7 +57,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {...props}
       >
-        {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+        {loading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        ) : null}
         {children}
       </button>
     );
