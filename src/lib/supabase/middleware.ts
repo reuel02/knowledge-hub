@@ -1,16 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  getModuleById,
+  getProtectedRoutePrefixes,
+  isValidModuleId,
+  MODULE_COOKIE_NAME,
+} from "@/lib/modules/registry";
 import { getSupabasePublicConfig, hasSupabaseAuthCookie } from "./config";
 
-const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/flashcards",
-  "/tasks",
-  "/calendar",
-  "/notes",
-  "/goals",
-  "/ai",
-];
+const PROTECTED_PREFIXES = getProtectedRoutePrefixes();
 
 const AUTH_ROUTES = ["/login", "/signup"];
 
@@ -18,8 +16,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const config = getSupabasePublicConfig();
   const { pathname } = request.nextUrl;
 
-  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix),
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
   const isAuthPage = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
@@ -80,10 +78,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   }
 
   if (hasValidSession && isAuthPage) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    return NextResponse.redirect(dashboardUrl);
+    const cookieModule = request.cookies.get(MODULE_COOKIE_NAME)?.value;
+    const targetModule = getModuleById(
+      isValidModuleId(cookieModule) ? cookieModule : undefined,
+    );
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = targetModule.defaultHref;
+    return NextResponse.redirect(targetUrl);
   }
 
   return response;
 }
+

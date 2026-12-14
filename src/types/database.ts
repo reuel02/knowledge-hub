@@ -52,6 +52,7 @@ export interface ProfileRow {
   id: string;
   full_name: string | null;
   timezone: string;
+  last_active_module?: string;
   created_at: string;
   updated_at: string;
 }

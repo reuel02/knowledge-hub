@@ -10,16 +10,19 @@ This document explains the architectural structure, business rules, and design d
 src/
   app/
     (auth)/                 # Public authentication screens & PKCE callback
-    (dashboard)/            # Authenticated application shell & feature routes
-      dashboard/            # Study control center
+    (dashboard)/            # Authenticated modular workspace shell
+      dashboard/            # Studies control center
+      studies/              # Namespace redirect -> /dashboard
       flashcards/           # Decks, categories, card library & FSRS review session
       tasks/                # One-off and recurring study tasks
       calendar/             # Monthly study calendar & day activity details
       notes/                # Notebooks & TipTap rich-text editor
       goals/                # Monthly study-day goals & streak overview
-    api/                    # Authenticated Route Handlers (all verified via getUser())
+      ai/                   # Gemini AI learning assistant, usage & settings (Studies only)
+      finance/              # Personal Finance overview, transactions, recurring, cards, budget, categories
+    api/                    # Authenticated Route Handlers (all verified via getClaims()/getUser())
   components/
-    layout/                 # AppShell, Sidebar, MobileNav, PageHeader, TimezoneSync
+    layout/                 # AppShell, ModuleSwitcher, BrandMark, PageHeader, TimezoneSync
     shared/                 # AuthForm, AudioPlayerButton
     ui/                     # Monochrome UI primitives (Button, Input, Modal, ConfirmDialog, etc.)
   features/                 # Domain modules isolating business logic, validation, services, and UI
@@ -29,7 +32,10 @@ src/
     calendar/
     notes/
     goals/
+    ai/
+    finance/                # Pure domain engine + services + workspace UIs
   lib/
+    modules/                # Typed module registry (Studies, Finance) & route resolution
     supabase/               # SSR/browser/proxy Supabase clients + env detection
     scheduler/              # ts-fsrs v6 wrapper and interval preview formatting
     audio/                  # Provider-agnostic TTS adapters, SHA-256 hashing, Storage sync
@@ -38,14 +44,15 @@ src/
   types/                    # Strict database row and domain aggregate TypeScript types
   utils/                    # Pure calendar date/timezone helpers & Tailwind class merge
 supabase/
-  migrations/               # Versioned PostgreSQL schema, RLS, and Storage policies
+  migrations/               # Versioned PostgreSQL schema, RLS, and RPCs (0001–0007)
 ```
 
 ### Architectural Boundaries
 
-- **No business logic in UI components**: Spaced repetition (`src/lib/scheduler/fsrs.ts`), recurrence expansion (`src/lib/recurrence/engine.ts`), and study-day/streak attribution (`src/lib/metrics/study-activity.ts`) are pure, unit-tested domain modules.
+- **Module isolation (`docs/architecture/modules.md`)**: `src/lib/modules/registry.ts` defines independent life areas (`studies` and `finance`), keeping navigation, dashboards, routes, and business metrics strictly separated while sharing only authentication, UI primitives, shell, and Supabase helpers.
+- **No business logic in UI components**: Spaced repetition (`src/lib/scheduler/fsrs.ts`), recurrence expansion (`src/lib/recurrence/engine.ts`), study-day/streak attribution (`src/lib/metrics/study-activity.ts`), and Finance accounting/card/budget math (`src/features/finance/domain/`) are pure, unit-tested domain modules.
 - **No scattered database calls**: Every Supabase query lives inside `src/features/<domain>/services/` or `src/lib/metrics/queries.ts`.
-- **Single source of truth for metrics**: Dashboard, Goals, and Calendar all compute studied days, streaks, and goal completion from real `task_occurrences` (`completed`) and `review_logs` rows via `study-activity.ts`, never from duplicated cached counters.
+- **Single source of truth for metrics**: Studies computes studied days from real `task_occurrences` and `review_logs`; Finance computes Accrual vs. Cash, account balances, invoices, and budgets directly from integer-cent rows (documented in `docs/finance/`).
 
 ---
 

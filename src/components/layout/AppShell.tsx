@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  MODULE_COOKIE_NAME,
+  resolveModuleFromPathname,
+  type ModuleNavItem,
+} from "@/lib/modules/registry";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/utils/cn";
 import { BrandMark } from "./BrandMark";
-import { MAIN_NAV_ITEMS } from "./nav-items";
+import { ModuleSwitcher } from "./ModuleSwitcher";
 
 export interface AppShellProps {
   userFooter: React.ReactNode;
@@ -19,6 +24,23 @@ export function AppShell({ userFooter, children }: AppShellProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const activeModule = resolveModuleFromPathname(pathname);
+  const lastSyncedModuleRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (lastSyncedModuleRef.current === activeModule.id) return;
+    lastSyncedModuleRef.current = activeModule.id;
+
+    document.cookie = `${MODULE_COOKIE_NAME}=${activeModule.id}; path=/; max-age=31536000; samesite=lax`;
+    void fetch("/api/profile/module", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ moduleId: activeModule.id }),
+    }).catch(() => {
+      // Non-blocking sync; direct URL navigation never blocked
+    });
+  }, [activeModule.id]);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -32,15 +54,17 @@ export function AppShell({ userFooter, children }: AppShellProps) {
     }
   };
 
-  const isRouteActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+  const isRouteActive = (item: ModuleNavItem) =>
+    item.exact
+      ? pathname === item.href
+      : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
   const navContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
         <div className="flex h-14 items-center border-b border-[#242424] px-4">
           <Link
-            href="/dashboard"
+            href={activeModule.defaultHref}
             onClick={() => setMobileOpen(false)}
             className="flex items-center gap-2.5 text-[#F5F5F5] transition-opacity duration-150 hover:opacity-85"
           >
@@ -51,11 +75,19 @@ export function AppShell({ userFooter, children }: AppShellProps) {
           </Link>
         </div>
 
-        <nav aria-label="Main navigation" className="px-3 py-4">
+        <ModuleSwitcher
+          activeModule={activeModule}
+          onSelect={() => setMobileOpen(false)}
+        />
+
+        <nav
+          aria-label={`${activeModule.title} navigation`}
+          className="px-3 py-3"
+        >
           <ul className="space-y-1">
-            {MAIN_NAV_ITEMS.map((item) => {
+            {activeModule.navItems.map((item) => {
               const Icon = item.icon;
-              const active = isRouteActive(item.href);
+              const active = isRouteActive(item);
 
               return (
                 <li key={item.href}>
@@ -110,10 +142,16 @@ export function AppShell({ userFooter, children }: AppShellProps) {
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#242424] bg-[#0E0E0E] px-4 lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2 text-[#FFFFFF]">
+        <Link
+          href={activeModule.defaultHref}
+          className="flex items-center gap-2 text-[#FFFFFF]"
+        >
           <BrandMark className="h-5 w-5" />
           <span className="text-sm font-semibold tracking-tight">
             Knowledge Hub
+          </span>
+          <span className="rounded border border-[#242424] bg-[#121212] px-1.5 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
+            {activeModule.title}
           </span>
         </Link>
         <button

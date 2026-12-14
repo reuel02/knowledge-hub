@@ -2,6 +2,12 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import {
+  DEFAULT_MODULE_ID,
+  getModuleById,
+  isValidModuleId,
+  MODULE_COOKIE_NAME,
+} from "@/lib/modules/registry";
 import { hasSupabaseAuthCookie } from "@/lib/supabase/config";
 import {
   createSupabaseServerClient,
@@ -23,7 +29,22 @@ async function RootRedirect(): Promise<React.ReactNode> {
 
   const user = await getVerifiedSessionUser(supabase);
   if (user) {
-    return redirect("/dashboard");
+    const cookieModule = cookieStore.get(MODULE_COOKIE_NAME)?.value;
+    if (isValidModuleId(cookieModule)) {
+      return redirect(getModuleById(cookieModule).defaultHref);
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("last_active_module")
+      .eq("id", user.id)
+      .maybeSingle<{ last_active_module?: string | null }>();
+
+    const resolvedId = isValidModuleId(profile?.last_active_module)
+      ? profile.last_active_module
+      : DEFAULT_MODULE_ID;
+
+    return redirect(getModuleById(resolvedId).defaultHref);
   }
 
   return redirect("/login");
