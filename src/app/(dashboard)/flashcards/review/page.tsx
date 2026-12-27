@@ -25,10 +25,11 @@ async function ReviewSessionLoader({
     listDueFlashcardsForReview(supabase, user.id, timezone, deckId),
   ]);
 
-  const deckName = deckId ? deckRes.data?.name ?? "Selected Deck" : "All Due Decks";
+  const deckName = deckId ? deckRes.data?.name ?? "Selected deck" : "All decks";
 
   return (
     <ReviewSession
+      key={deckId ?? "all"}
       deckName={deckName}
       deckId={deckId}
       initialQueue={queue}

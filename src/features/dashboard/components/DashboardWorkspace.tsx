@@ -14,11 +14,15 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useRefreshOnReturn } from "@/hooks/useRefreshOnReturn";
 import { useToast } from "@/hooks/useToast";
 import { TaskItem } from "@/features/tasks/components/TaskItem";
 import type { DashboardData, ResolvedTaskOccurrence } from "@/types/domain";
+import { getReviewPrompt } from "../lib/review-prompt";
 import { cn } from "@/utils/cn";
 import { formatDisplayDate, formatMonthLabel } from "@/utils/dates";
+
+const MAX_DUE_DECKS = 4;
 
 export function DashboardWorkspace({
   initialData,
@@ -30,12 +34,20 @@ export function DashboardWorkspace({
   const [pendingToggleKey, setPendingToggleKey] = useState<string | null>(null);
 
   const refreshDashboard = useCallback(async () => {
-    const res = await fetch("/api/dashboard");
-    if (res.ok) {
-      const next = (await res.json()) as DashboardData;
-      setData(next);
+    try {
+      const res = await fetch("/api/dashboard");
+      if (!res.ok) throw new Error("Failed to load the latest progress.");
+      setData((await res.json()) as DashboardData);
+    } catch {
+      toast({
+        variant: "error",
+        title: "Could not refresh your progress",
+        description: "The numbers shown may be out of date. Reload to try again.",
+      });
     }
-  }, []);
+  }, [toast]);
+
+  useRefreshOnReturn(() => void refreshDashboard());
 
   const handleToggleTask = async (occ: ResolvedTaskOccurrence) => {
     const key = `${occ.taskId}:${occ.occurrenceDate}`;
@@ -67,108 +79,160 @@ export function DashboardWorkspace({
   };
 
   const { monthlyGoal, streak, flashcards } = data;
+  const reviewPrompt = getReviewPrompt(flashcards);
+  const hasDueCards =
+    reviewPrompt.state === "start" || reviewPrompt.state === "continue";
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        description={`${formatDisplayDate(data.today)} · Study routine, consistency, and spaced repetition overview.`}
+        description={formatDisplayDate(data.today)}
         actions={
-          <>
-            <Link
-              href="/ai"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-[#242424] bg-[#121212] px-3.5 text-sm font-medium text-[#F5F5F5] transition-colors duration-150 hover:border-[#363636] hover:bg-[#181818]"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[#A1A1AA]" />
-              <span>Ask AI</span>
-            </Link>
-            <Link
-              href="/flashcards/review"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909] transition-colors duration-150 hover:bg-[#E4E4E7]"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Start review ({flashcards.dueToday})</span>
-            </Link>
-          </>
+          <Link
+            href="/ai"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-[#242424] bg-[#121212] px-3.5 text-sm font-medium text-[#F5F5F5] transition-colors duration-150 hover:border-[#363636] hover:bg-[#181818]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#A1A1AA]" />
+            <span>Ask AI</span>
+          </Link>
         }
       />
 
-      {/* Unified Key Metrics Bar (flat hairline dividers, no nested card clutter) */}
-      <section
-        aria-label="Study metrics"
-        className="grid divide-y divide-[#242424] rounded-lg border border-[#242424] bg-[#121212] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
-      >
-        <div className="p-4">
-          <span className="block text-xs font-medium text-[#A1A1AA]">
-            Studied Days (Month)
-          </span>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
-              {monthlyGoal.studiedDays}
-              {monthlyGoal.targetDays !== null ? (
-                <span className="text-sm font-normal text-[#8A8A93]">
-                  {" "}
-                  / {monthlyGoal.targetDays}
-                </span>
-              ) : null}
-            </span>
-            {monthlyGoal.targetDays !== null ? (
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-                {monthlyGoal.percentage}%
-              </span>
+      {/* What to do now: resume the review queue and today's tasks */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="review-heading"
+          className="flex flex-col rounded-lg border border-[#242424] bg-[#121212] p-5 lg:col-span-7"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2
+                id="review-heading"
+                className="text-lg font-semibold tracking-tight text-[#F5F5F5]"
+              >
+                {reviewPrompt.title}
+              </h2>
+              <p className="mt-1 text-sm text-[#A1A1AA]">
+                {reviewPrompt.description}
+              </p>
+            </div>
+            {hasDueCards ? (
+              <Link
+                href="/flashcards"
+                className="inline-flex shrink-0 items-center gap-1 py-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+              >
+                <span>All flashcards</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             ) : null}
           </div>
-        </div>
 
-        <div className="p-4">
-          <span className="block text-xs font-medium text-[#A1A1AA]">
-            Study Streak
-          </span>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
-              {streak.currentStreak}d
-            </span>
-            <span className="font-mono text-xs tabular-nums text-[#8A8A93]">
-              Best {streak.longestStreak}d
-            </span>
-          </div>
-        </div>
+          <Link
+            href={reviewPrompt.href}
+            className={cn(
+              "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border px-5 text-sm font-medium transition-colors duration-150 sm:w-auto sm:self-start",
+              reviewPrompt.state === "done"
+                ? "border-[#242424] bg-[#181818] text-[#F5F5F5] hover:border-[#363636]"
+                : "border-[#FFFFFF] bg-[#FFFFFF] text-[#090909] hover:bg-[#E4E4E7]",
+            )}
+          >
+            {hasDueCards ? (
+              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            ) : (
+              <Layers className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{reviewPrompt.actionLabel}</span>
+          </Link>
 
-        <div className="p-4">
-          <span className="block text-xs font-medium text-[#A1A1AA]">
-            Today&apos;s Tasks
-          </span>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
-              {data.tasksCompletedToday}
-              <span className="text-sm font-normal text-[#8A8A93]">
-                {" "}
-                / {data.todayTasks.length}
-              </span>
-            </span>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-              {data.tasksPendingToday} pending
-            </span>
-          </div>
-        </div>
+          {flashcards.dueDecks.length > 0 ? (
+            <div className="mt-5 border-t border-[#242424] pt-4">
+              <h3 className="text-xs font-medium text-[#A1A1AA]">
+                {flashcards.dueDecks.length > 1
+                  ? "Or review one deck"
+                  : "Deck with cards due"}
+              </h3>
+              <ul className="mt-1 divide-y divide-[#242424]">
+                {flashcards.dueDecks.slice(0, MAX_DUE_DECKS).map((deck) => (
+                  <li key={deck.id}>
+                    <Link
+                      href={`/flashcards/review?deckId=${deck.id}`}
+                      className="group flex items-center justify-between gap-3 py-2.5 text-sm text-[#F5F5F5]"
+                    >
+                      <span className="truncate group-hover:underline">
+                        {deck.name}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                        {deck.dueCards} due
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
-        <div className="p-4">
-          <span className="block text-xs font-medium text-[#A1A1AA]">
-            Flashcards
-          </span>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-[#FFFFFF]">
-              {flashcards.dueToday}{" "}
-              <span className="font-sans text-xs font-normal text-[#8A8A93]">
-                due
-              </span>
-            </span>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-              {flashcards.totalReviewed} reviewed
-            </span>
+          {reviewPrompt.state !== "empty" ? (
+            <p className="mt-auto border-t border-[#242424] pt-3 text-xs text-[#8A8A93]">
+              Library: {flashcards.newCards} new · {flashcards.learningCards}{" "}
+              learning · {flashcards.reviewCards} in review ·{" "}
+              {flashcards.totalReviewed} reviews all time
+            </p>
+          ) : null}
+        </section>
+
+        <section className="rounded-lg border border-[#242424] bg-[#121212] p-5 lg:col-span-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight text-[#F5F5F5]">
+                Today&apos;s Tasks
+              </h2>
+              <p className="mt-0.5 text-xs text-[#8A8A93]">
+                {data.todayTasks.length === 0
+                  ? "Nothing planned yet."
+                  : `${data.tasksCompletedToday} of ${data.todayTasks.length} done`}
+              </p>
+            </div>
+            <Link
+              href="/tasks"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
+            >
+              <span>All tasks</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        </div>
-      </section>
+
+          {data.todayTasks.length === 0 ? (
+            <EmptyState
+              icon={<CheckSquare className="h-4 w-4" />}
+              title="No tasks scheduled for today"
+              description="Add a one-off or recurring study task in Tasks to plan your daily routine."
+              action={
+                <Link
+                  href="/tasks"
+                  className="inline-flex h-8 items-center rounded-md border border-[#242424] bg-[#181818] px-3 text-xs font-medium text-[#F5F5F5] hover:border-[#363636]"
+                >
+                  Open Tasks
+                </Link>
+              }
+            />
+          ) : (
+            <div className="space-y-2">
+              {data.todayTasks.map((occ) => (
+                <TaskItem
+                  key={`${occ.taskId}:${occ.occurrenceDate}`}
+                  occurrence={occ}
+                  pendingToggle={
+                    pendingToggleKey === `${occ.taskId}:${occ.occurrenceDate}`
+                  }
+                  onToggle={handleToggleTask}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Monthly Goal + Streak Row */}
       <div className="grid gap-6 lg:grid-cols-12">
@@ -298,134 +362,6 @@ export function DashboardWorkspace({
           <p className="mt-3 text-xs leading-relaxed text-[#A1A1AA]">
             {streak.motivationMessage}
           </p>
-        </section>
-      </div>
-
-      {/* Today's Tasks + Flashcard Review Overview */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-lg border border-[#242424] bg-[#121212] p-5 lg:col-span-7">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-[#F5F5F5]">
-                Today&apos;s Tasks
-              </h2>
-              <p className="mt-0.5 text-xs text-[#8A8A93]">
-                Complete or undo scheduled study tasks directly from here.
-              </p>
-            </div>
-            <Link
-              href="/tasks"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
-            >
-              <span>All tasks</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {data.todayTasks.length === 0 ? (
-            <EmptyState
-              icon={<CheckSquare className="h-4 w-4" />}
-              title="No tasks scheduled for today"
-              description="Add a one-off or recurring study task in Tasks to plan your daily routine."
-              action={
-                <Link
-                  href="/tasks"
-                  className="inline-flex h-8 items-center rounded-md border border-[#242424] bg-[#181818] px-3 text-xs font-medium text-[#F5F5F5] hover:border-[#363636]"
-                >
-                  Open Tasks
-                </Link>
-              }
-            />
-          ) : (
-            <div className="space-y-2">
-              {data.todayTasks.map((occ) => (
-                <TaskItem
-                  key={`${occ.taskId}:${occ.occurrenceDate}`}
-                  occurrence={occ}
-                  pendingToggle={
-                    pendingToggleKey === `${occ.taskId}:${occ.occurrenceDate}`
-                  }
-                  onToggle={handleToggleTask}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="flex flex-col justify-between rounded-lg border border-[#242424] bg-[#121212] p-5 lg:col-span-5">
-          <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight text-[#F5F5F5]">
-                  Flashcard Review Overview
-                </h2>
-                <p className="mt-0.5 text-xs text-[#8A8A93]">
-                  FSRS spaced repetition queue status.
-                </p>
-              </div>
-              <Link
-                href="/flashcards"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FFFFFF]"
-              >
-                <span>Library</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 divide-x divide-y divide-[#242424] border-y border-[#242424]">
-              <div className="py-3 pr-3">
-                <span className="block text-xs text-[#8A8A93]">New Cards</span>
-                <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-[#60A5FA]">
-                  {flashcards.newCards}
-                </span>
-              </div>
-              <div className="py-3 pl-3">
-                <span className="block text-xs text-[#8A8A93]">
-                  Learning Cards
-                </span>
-                <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-[#FBBF24]">
-                  {flashcards.learningCards}
-                </span>
-              </div>
-              <div className="py-3 pr-3">
-                <span className="block text-xs text-[#8A8A93]">
-                  Review Cards
-                </span>
-                <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-[#4ADE80]">
-                  {flashcards.reviewCards}
-                </span>
-              </div>
-              <div className="py-3 pl-3">
-                <span className="block text-xs text-[#8A8A93]">
-                  Cards Due Today
-                </span>
-                <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-[#FFFFFF]">
-                  {flashcards.dueToday}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-3 flex items-center justify-between text-xs text-[#A1A1AA]">
-              <span>Reviewed today</span>
-              <span className="font-mono font-medium tabular-nums text-[#F5F5F5]">
-                {flashcards.reviewedToday}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-[#242424] pt-4">
-            <Link
-              href="/flashcards/review"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-4 text-sm font-medium text-[#090909] transition-colors hover:bg-[#E4E4E7]"
-            >
-              <Layers className="h-4 w-4" />
-              <span>
-                {flashcards.dueToday > 0
-                  ? `Start Review Session (${flashcards.dueToday} due)`
-                  : "Start Review Session"}
-              </span>
-            </Link>
-          </div>
         </section>
       </div>
     </div>

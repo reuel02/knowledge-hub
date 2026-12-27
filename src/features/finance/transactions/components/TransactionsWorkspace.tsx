@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowLeftRight,
   Ban,
@@ -9,6 +10,7 @@ import {
   Plus,
   Receipt,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Wallet,
 } from "lucide-react";
@@ -21,14 +23,25 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { useRefreshOnReturn } from "@/hooks/useRefreshOnReturn";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/utils/cn";
 import { AccountFormModal } from "../../components/AccountFormModal";
-import { FinanceQuickEntryModal } from "../../components/FinanceQuickEntryModal";
+import { EditTransactionModal } from "../../components/EditTransactionModal";
+import { EntryStatusBadge } from "../../components/EntryStatusBadge";
+import {
+  FinanceQuickEntryModal,
+  type QuickEntryMode,
+} from "../../components/FinanceQuickEntryModal";
 import { MoneyDisplay } from "../../components/MoneyDisplay";
 import { MonthSelectorBar } from "../../components/MonthSelectorBar";
 import { TransferModal } from "../../components/TransferModal";
-import { formatFinanceDate } from "../../domain/dates";
+import {
+  formatFinanceDate,
+  formatMonthKeyLabel,
+  formatMonthKeyShort,
+} from "../../domain/dates";
+import { isEntryInMonth } from "../../domain/entry-form";
 import {
   formatCentsForInput,
   formatCurrencyBRL,
@@ -40,8 +53,8 @@ import type {
   FinanceAccountRow,
   FinanceCreditCardRow,
   FinanceNature,
+  FinanceTransactionRow,
   FinanceTransactionView,
-  PaymentMethod,
 } from "../../domain/types";
 import type { TransactionsWorkspaceData } from "../../services/transactions.service";
 
@@ -55,6 +68,7 @@ export function TransactionsWorkspace({
   initialCategoryFilter = "",
   initialAccountFilter = "",
   initialStatusFilter = "",
+  initialHighlightedId = null,
 }: {
   initialData: TransactionsWorkspaceData;
   currentMonthKey: string;
@@ -63,6 +77,7 @@ export function TransactionsWorkspace({
   initialCategoryFilter?: string;
   initialAccountFilter?: string;
   initialStatusFilter?: string;
+  initialHighlightedId?: string | null;
 }) {
   const { toast } = useToast();
   const [data, setData] = useState<TransactionsWorkspaceData>(initialData);
@@ -79,9 +94,35 @@ export function TransactionsWorkspace({
     initialAccountFilter,
   );
   const [searchFilter, setSearchFilter] = useState<string>("");
+  // Only affects small screens, where the selects would push the list away.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const selectFilterCount = [
+    natureFilter,
+    statusFilter,
+    categoryFilter,
+    accountFilter,
+  ].filter(Boolean).length;
+  const hasActiveFilters = selectFilterCount > 0 || searchFilter.trim() !== "";
+
+  const clearFilters = useCallback(() => {
+    setNatureFilter("");
+    setStatusFilter("");
+    setCategoryFilter("");
+    setAccountFilter("");
+    setSearchFilter("");
+  }, []);
+
+  // Entry the user just saved (or followed a link to), so it is easy to spot
+  const [highlightedId, setHighlightedId] = useState<string | null>(
+    initialHighlightedId,
+  );
+  const highlightedRowRef = useRef<HTMLLIElement>(null);
+  const scrolledToIdRef = useRef<string | null>(null);
 
   // Modals
-  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [quickEntryMode, setQuickEntryMode] = useState<QuickEntryMode | null>(
+    null,
+  );
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] =
     useState<FinanceAccountRow | null>(null);
@@ -128,6 +169,38 @@ export function TransactionsWorkspace({
     [data.monthKey, fetchMonthData],
   );
 
+  useRefreshOnReturn(() => void refreshCurrentMonth());
+
+  // Bring the entry into view once, when its row first shows up in the list.
+  useEffect(() => {
+    if (!highlightedId || scrolledToIdRef.current === highlightedId) return;
+    if (!highlightedRowRef.current) return;
+    highlightedRowRef.current.scrollIntoView({ block: "center" });
+    scrolledToIdRef.current = highlightedId;
+  }, [highlightedId, data]);
+
+  // Always lands on the saved entry, even when it belongs to another month or
+  // would be hidden by the current filters.
+  const showSavedEntry = async (entry: FinanceTransactionRow | null) => {
+    if (!entry) {
+      await refreshCurrentMonth();
+      return;
+    }
+    clearFilters();
+    setTab("entries");
+    setHighlightedId(entry.id);
+    await fetchMonthData(
+      isEntryInMonth(entry, data.monthKey)
+        ? data.monthKey
+        : entry.competence_month,
+    );
+  };
+
+  const changeMonth = (monthKey: string) => {
+    setHighlightedId(null);
+    void fetchMonthData(monthKey);
+  };
+
   const handleUndoSettle = async (tx: FinanceTransactionView) => {
     try {
       const res = await fetch(`/api/finance/transactions/${tx.id}/undo`, {
@@ -137,12 +210,17 @@ export function TransactionsWorkspace({
         const err = (await res.json()) as { error?: string };
         throw new Error(err.error || "Failed to undo confirmation.");
       }
-      toast({ variant: "success", title: "Reverted to pending" });
+      toast({
+        variant: "success",
+        title:
+          tx.nature === "income" ? "Marked as not received" : "Marked as not paid",
+        description: tx.description,
+      });
       await refreshCurrentMonth();
     } catch (err) {
       toast({
         variant: "error",
-        title: "Could not undo settlement",
+        title: "Could not update entry",
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -223,19 +301,6 @@ export function TransactionsWorkspace({
     return true;
   });
 
-  const statusBadge = (status: DerivedTransactionStatus) => {
-    switch (status) {
-      case "settled":
-        return <Badge variant="success">Settled</Badge>;
-      case "overdue":
-        return <Badge variant="danger">Overdue</Badge>;
-      case "cancelled":
-        return <Badge variant="neutral">Cancelled</Badge>;
-      default:
-        return <Badge variant="warning">Pending</Badge>;
-    }
-  };
-
   const renderAccountRow = (item: AccountBalanceView) => (
     <div
       key={item.account.id}
@@ -303,26 +368,24 @@ export function TransactionsWorkspace({
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Transactions & Accounts"
-        description="Track direct income and expenses with separate Accrual (competence) and Cash (settlement) views, accounts, and transfers."
+        title="Transactions"
+        description="Record, check, and correct your income and expenses."
         actions={
           <>
-            <MonthSelectorBar
-              monthKey={data.monthKey}
-              currentMonthKey={currentMonthKey}
-              onChangeMonth={fetchMonthData}
-              disabled={loading}
-            />
+            <Button variant="primary" onClick={() => setQuickEntryMode("expense")}>
+              <Plus className="h-4 w-4" />
+              <span>Add expense</span>
+            </Button>
+            <Button variant="secondary" onClick={() => setQuickEntryMode("income")}>
+              <Plus className="h-4 w-4" />
+              <span>Add income</span>
+            </Button>
             <Button
               variant="secondary"
               onClick={() => setTransferModalOpen(true)}
             >
               <ArrowLeftRight className="h-4 w-4" />
               <span>Transfer</span>
-            </Button>
-            <Button variant="primary" onClick={() => setQuickEntryOpen(true)}>
-              <Plus className="h-4 w-4" />
-              <span>New entry</span>
             </Button>
           </>
         }
@@ -333,7 +396,7 @@ export function TransactionsWorkspace({
         <div className="inline-flex rounded-md border border-[#242424] bg-[#121212] p-1">
           {(
             [
-              { id: "entries", label: `Entries (${filteredTransactions.length})` },
+              { id: "entries", label: `Entries (${data.transactions.length})` },
               {
                 id: "accounts",
                 label: `Accounts & Benefits (${data.balances.accounts.length})`,
@@ -347,6 +410,7 @@ export function TransactionsWorkspace({
             <button
               key={item.id}
               type="button"
+              aria-pressed={tab === item.id}
               onClick={() => setTab(item.id)}
               className={cn(
                 "rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
@@ -359,137 +423,205 @@ export function TransactionsWorkspace({
             </button>
           ))}
         </div>
+        {tab !== "accounts" ? (
+          <MonthSelectorBar
+            monthKey={data.monthKey}
+            currentMonthKey={currentMonthKey}
+            onChangeMonth={changeMonth}
+            disabled={loading}
+          />
+        ) : null}
       </div>
 
       {tab === "entries" ? (
         <div className="space-y-6">
           {/* Accrual vs Cash Strip (never mixed) */}
-          <section className="grid divide-y divide-[#242424] rounded-lg border border-[#242424] bg-[#121212] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-            <div className="p-4">
+          <section
+            aria-label="Month totals"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#242424] bg-[#242424] lg:grid-cols-4"
+          >
+            <div className="bg-[#121212] p-3 sm:p-4">
               <span className="block text-xs text-[#8A8A93]">
                 Planned Income · Accrual
               </span>
               <MoneyDisplay
                 cents={data.accrualSummary.plannedIncomeCents}
                 tone="income"
-                className="mt-1.5 text-xl font-semibold"
+                className="mt-1.5 text-base font-semibold sm:text-xl"
               />
             </div>
-            <div className="p-4">
+            <div className="bg-[#121212] p-3 sm:p-4">
               <span className="block text-xs text-[#8A8A93]">
                 Received Income · Cash
               </span>
               <MoneyDisplay
                 cents={data.cashSummary.receivedIncomeCents}
                 tone="income"
-                className="mt-1.5 text-xl font-semibold"
+                className="mt-1.5 text-base font-semibold sm:text-xl"
               />
             </div>
-            <div className="p-4">
+            <div className="bg-[#121212] p-3 sm:p-4">
               <span className="block text-xs text-[#8A8A93]">
                 Committed Direct Expenses · Accrual
               </span>
               <MoneyDisplay
                 cents={data.accrualSummary.committedExpensesCents}
                 tone="expense"
-                className="mt-1.5 text-xl font-semibold"
+                className="mt-1.5 text-base font-semibold sm:text-xl"
               />
             </div>
-            <div className="p-4">
+            <div className="bg-[#121212] p-3 sm:p-4">
               <span className="block text-xs text-[#8A8A93]">
                 Paid Direct Expenses · Cash
               </span>
               <MoneyDisplay
                 cents={data.cashSummary.paidExpensesCents}
                 tone="expense"
-                className="mt-1.5 text-xl font-semibold"
+                className="mt-1.5 text-base font-semibold sm:text-xl"
               />
             </div>
           </section>
 
           {/* Filters */}
-          <section className="grid gap-3 rounded-lg border border-[#242424] bg-[#121212] p-4 sm:grid-cols-2 lg:grid-cols-5">
-            <Input
-              label="Search"
-              value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Description, note..."
-            />
+          <section
+            aria-label="Filter entries"
+            className="space-y-3 rounded-lg border border-[#242424] bg-[#121212] p-4"
+          >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <Input
+                label="Search"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Description, note..."
+              />
 
-            <Select
-              label="Nature"
-              value={natureFilter}
-              onChange={(e) => setNatureFilter(e.target.value)}
-            >
-              <option value="">All natures</option>
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </Select>
+              <Button
+                variant="secondary"
+                className="sm:hidden"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((prev) => !prev)}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                {filtersOpen
+                  ? "Hide filters"
+                  : selectFilterCount > 0
+                    ? `Filters (${selectFilterCount} on)`
+                    : "Filters"}
+              </Button>
 
-            <Select
-              label="Status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
-              <option value="settled">Settled</option>
-              <option value="cancelled">Cancelled</option>
-            </Select>
+              <div className={cn(filtersOpen ? "contents" : "hidden", "sm:contents")}>
+                <Select
+                  label="Type"
+                  value={natureFilter}
+                  onChange={(e) => setNatureFilter(e.target.value)}
+                >
+                  <option value="">All types</option>
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </Select>
 
-            <Select
-              label="Category"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              <option value="">All categories</option>
-              {data.categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name} ({cat.nature})
-                </option>
-              ))}
-            </Select>
+                <Select
+                  label="Status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  <option value="pending">Not paid or received</option>
+                  <option value="overdue">Overdue</option>
+                  <option value="settled">Paid or received</option>
+                  <option value="cancelled">Cancelled</option>
+                </Select>
 
-            <Select
-              label="Origin / Account"
-              value={accountFilter}
-              onChange={(e) => setAccountFilter(e.target.value)}
-            >
-              <option value="">All accounts</option>
-              {data.accounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name}
-                </option>
-              ))}
-            </Select>
+                <Select
+                  label="Category"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                >
+                  <option value="">All categories</option>
+                  {data.categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name} ({cat.nature})
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  label="Account"
+                  value={accountFilter}
+                  onChange={(e) => setAccountFilter(e.target.value)}
+                >
+                  <option value="">All accounts</option>
+                  {data.accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+
+            {hasActiveFilters ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#242424] pt-3 text-xs text-[#A1A1AA]">
+                <span role="status">
+                  Showing {filteredTransactions.length} of{" "}
+                  {data.transactions.length} entries
+                </span>
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              </div>
+            ) : null}
           </section>
 
           {/* Ledger */}
           {filteredTransactions.length === 0 ? (
-            <EmptyState
-              icon={<Receipt className="h-5 w-5" />}
-              title="No direct entries for this view"
-              description="Record an income or expense entry, or adjust your month and filters."
-              action={
-                <Button variant="primary" onClick={() => setQuickEntryOpen(true)}>
-                  Record first entry
-                </Button>
-              }
-            />
+            hasActiveFilters && data.transactions.length > 0 ? (
+              <EmptyState
+                icon={<Receipt className="h-5 w-5" />}
+                title="No entries match these filters"
+                description={`There are ${data.transactions.length} entries in ${formatMonthKeyLabel(data.monthKey)} outside these filters.`}
+                action={
+                  <Button variant="primary" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<Receipt className="h-5 w-5" />}
+                title={`No entries in ${formatMonthKeyLabel(data.monthKey)}`}
+                description="Add an expense or income, or choose another month above."
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={() => setQuickEntryMode("expense")}
+                  >
+                    Add expense
+                  </Button>
+                }
+              />
+            )
           ) : (
-            <section className="overflow-hidden rounded-lg border border-[#242424] bg-[#121212]">
-              <div className="divide-y divide-[#242424]">
+            <section
+              aria-label="Entries"
+              aria-busy={loading}
+              className="overflow-hidden rounded-lg border border-[#242424] bg-[#121212]"
+            >
+              <ul className="divide-y divide-[#242424]">
                 {filteredTransactions.map((tx) => {
                   const isSettled = tx.status === "settled";
                   const isCancelled = tx.status === "cancelled";
+                  const isIncome = tx.nature === "income";
+                  const isHighlighted = tx.id === highlightedId;
 
                   return (
-                    <div
+                    <li
                       key={tx.id}
+                      ref={isHighlighted ? highlightedRowRef : undefined}
                       className={cn(
-                        "flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#181818] sm:flex-row sm:items-center sm:justify-between",
+                        "flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-[#181818] sm:flex-row sm:items-center sm:justify-between sm:px-5",
                         isCancelled && "opacity-60",
+                        isHighlighted && "bg-[#181818]",
                       )}
                     >
                       <div className="min-w-0 space-y-1">
@@ -497,7 +629,13 @@ export function TransactionsWorkspace({
                           <span className="truncate text-sm font-medium text-[#F5F5F5]">
                             {tx.description}
                           </span>
-                          {statusBadge(tx.derivedStatus)}
+                          <EntryStatusBadge
+                            nature={tx.nature}
+                            status={tx.derivedStatus}
+                          />
+                          {isHighlighted ? (
+                            <Badge variant="outline">Last saved</Badge>
+                          ) : null}
                           {tx.kind === "recurring_occurrence" ? (
                             <Badge variant="outline">Recurring</Badge>
                           ) : null}
@@ -513,30 +651,26 @@ export function TransactionsWorkspace({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8A8A93]">
-                          <span>{tx.categoryName ?? "Uncategorized"}</span>
-                          <span>·</span>
-                          <span>{tx.accountName}</span>
-                          <span>·</span>
-                          <span>{tx.payment_method.replace(/_/g, " ")}</span>
-                          <span>·</span>
-                          <span className="font-mono">
-                            Comp {tx.competence_month}
+                          <span className="font-mono text-[#A1A1AA]">
+                            {formatFinanceDate(tx.transaction_date)}
                           </span>
-                          {tx.due_date ? (
-                            <>
-                              <span>·</span>
-                              <span className="font-mono">
-                                Due {formatFinanceDate(tx.due_date)}
-                              </span>
-                            </>
+                          <span>{tx.categoryName ?? "Uncategorized"}</span>
+                          <span>{tx.accountName}</span>
+                          <span className="capitalize">
+                            {tx.payment_method.replace(/_/g, " ")}
+                          </span>
+                          <span>
+                            Counts in {formatMonthKeyShort(tx.competence_month)}
+                          </span>
+                          {tx.due_date &&
+                          (!isSettled || tx.due_date !== tx.transaction_date) ? (
+                            <span>Due {formatFinanceDate(tx.due_date)}</span>
                           ) : null}
                           {tx.settlement_date ? (
-                            <>
-                              <span>·</span>
-                              <span className="font-mono text-[#4ADE80]">
-                                Cash {formatFinanceDate(tx.settlement_date)}
-                              </span>
-                            </>
+                            <span className="text-[#4ADE80]">
+                              {isIncome ? "Received" : "Paid"}{" "}
+                              {formatFinanceDate(tx.settlement_date)}
+                            </span>
                           ) : null}
                         </div>
 
@@ -569,7 +703,7 @@ export function TransactionsWorkspace({
                                 onClick={() => setSettleTarget(tx)}
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5 text-[#4ADE80]" />
-                                <span>Confirm</span>
+                                <span>{isIncome ? "Mark received" : "Mark paid"}</span>
                               </Button>
                             ) : (
                               <Button
@@ -578,7 +712,9 @@ export function TransactionsWorkspace({
                                 onClick={() => handleUndoSettle(tx)}
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
-                                <span>Undo</span>
+                                <span>
+                                  {isIncome ? "Mark not received" : "Mark not paid"}
+                                </span>
                               </Button>
                             )}
 
@@ -589,25 +725,38 @@ export function TransactionsWorkspace({
                               aria-label={`Edit ${tx.description}`}
                             >
                               <Pencil className="h-3.5 w-3.5" />
+                              <span>Edit</span>
                             </Button>
 
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => setCancelTarget(tx)}
-                              aria-label={`Cancel ${tx.description}`}
+                              aria-label={`Cancel or refund ${tx.description}`}
+                              title="Cancel or refund"
                             >
                               <Ban className="h-3.5 w-3.5 text-[#F87171]" />
                             </Button>
                           </div>
                         ) : null}
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </section>
           )}
+
+          <p className="text-xs text-[#8A8A93]">
+            Credit card purchases are listed in{" "}
+            <Link
+              href="/finance/cards"
+              className="text-[#F5F5F5] underline underline-offset-4"
+            >
+              Credit Cards
+            </Link>
+            .
+          </p>
         </div>
       ) : null}
 
@@ -786,15 +935,16 @@ export function TransactionsWorkspace({
         </div>
       ) : null}
 
-      {quickEntryOpen ? (
+      {quickEntryMode ? (
         <FinanceQuickEntryModal
-          open={quickEntryOpen}
-          onClose={() => setQuickEntryOpen(false)}
+          open
+          initialMode={quickEntryMode}
+          onClose={() => setQuickEntryMode(null)}
           accounts={data.accounts}
           categories={data.categories}
           cards={cards}
           todayISO={data.todayISO}
-          onSaved={refreshCurrentMonth}
+          onSaved={showSavedEntry}
         />
       ) : null}
 
@@ -849,7 +999,7 @@ export function TransactionsWorkspace({
           accounts={data.accounts}
           categories={data.categories}
           onClose={() => setEditTarget(null)}
-          onSaved={refreshCurrentMonth}
+          onSaved={showSavedEntry}
         />
       ) : null}
 
@@ -910,13 +1060,14 @@ function SettleTransactionModal({
         const err = (await res.json()) as { error?: string };
         throw new Error(err.error || "Failed to confirm settlement.");
       }
-      toast({ variant: "success", title: "Entry confirmed in Cash" });
+      toast({ variant: "success", title:
+          tx.nature === "income" ? "Marked as received" : "Marked as paid" });
       await onSaved();
       onClose();
     } catch (err) {
       toast({
         variant: "error",
-        title: "Settlement failed",
+        title: "Could not save",
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -928,24 +1079,24 @@ function SettleTransactionModal({
     <Modal
       open
       onClose={onClose}
-      title={`Confirm ${tx.nature === "income" ? "Receipt" : "Payment"}`}
-      description={`${tx.description} · Competence ${tx.competence_month}`}
+      title={tx.nature === "income" ? "Mark as received" : "Mark as paid"}
+      description={`${tx.description} · counts in ${formatMonthKeyLabel(tx.competence_month)}`}
       maxWidthClass="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Actual settled amount (R$)"
+          label={tx.nature === "income" ? "Amount received (R$)" : "Amount paid (R$)"}
           required
           value={amountText}
           onChange={(e) => setAmountText(e.target.value)}
         />
         <Input
-          label="Settlement date (Cash)"
+          label={tx.nature === "income" ? "Received on" : "Paid on"}
           type="date"
           required
           value={settlementDate}
           onChange={(e) => setSettlementDate(e.target.value)}
-          hint="Cash flow is recorded on this date while keeping competence linked to the original month."
+          hint="The entry still counts in its original month."
         />
         <Textarea
           label="Notes (optional)"
@@ -957,210 +1108,7 @@ function SettleTransactionModal({
             Cancel
           </Button>
           <Button type="submit" variant="primary" loading={saving}>
-            Confirm settlement
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function EditTransactionModal({
-  tx,
-  accounts,
-  categories,
-  onClose,
-  onSaved,
-}: {
-  tx: FinanceTransactionView;
-  accounts: FinanceAccountRow[];
-  categories: Array<{ id: string; name: string; nature: FinanceNature; is_archived: boolean }>;
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const { toast } = useToast();
-  const [description, setDescription] = useState(tx.description);
-  const [amountText, setAmountText] = useState(
-    formatCentsForInput(tx.amount_cents),
-  );
-  const [categoryId, setCategoryId] = useState(tx.category_id ?? "");
-  const [accountId, setAccountId] = useState(tx.account_id);
-  const [transactionDate, setTransactionDate] = useState(tx.transaction_date);
-  const [competenceMonth, setCompetenceMonth] = useState(tx.competence_month);
-  const [dueDate, setDueDate] = useState(tx.due_date ?? tx.transaction_date);
-  const [settlementDate, setSettlementDate] = useState(
-    tx.settlement_date ?? tx.transaction_date,
-  );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    tx.payment_method,
-  );
-  const [notes, setNotes] = useState(tx.notes ?? "");
-  const [saving, setSaving] = useState(false);
-
-  const sameNatureCategories = categories.filter(
-    (c) => c.nature === tx.nature && (!c.is_archived || c.id === tx.category_id),
-  );
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const amountCents = parseCurrencyInputToCents(amountText);
-    if (!amountCents || amountCents <= 0) {
-      toast({ variant: "error", title: "Enter a valid positive BRL amount" });
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/finance/transactions/${tx.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description: description.trim(),
-          amountCents,
-          categoryId,
-          accountId,
-          competenceMonth,
-          transactionDate,
-          dueDate: dueDate || null,
-          settlementDate: tx.status === "settled" ? settlementDate : undefined,
-          paymentMethod,
-          notes: notes.trim() || null,
-        }),
-      });
-      if (!res.ok) {
-        const err = (await res.json()) as { error?: string };
-        throw new Error(err.error || "Failed to update entry.");
-      }
-      toast({ variant: "success", title: "Entry updated" });
-      await onSaved();
-      onClose();
-    } catch (err) {
-      toast({
-        variant: "error",
-        title: "Could not update entry",
-        description: err instanceof Error ? err.message : undefined,
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Edit Entry"
-      description={
-        tx.kind === "recurring_occurrence"
-          ? "Edits only this occurrence without changing the recurring rule or other months."
-          : undefined
-      }
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <Input
-              label="Description"
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <Input
-            label="Amount (R$)"
-            required
-            value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Category"
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            {sameNatureCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            label="Account / Origin"
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Input
-            label="Entry date"
-            type="date"
-            required
-            value={transactionDate}
-            onChange={(e) => setTransactionDate(e.target.value)}
-          />
-          <Input
-            label="Competence month"
-            type="month"
-            required
-            value={competenceMonth}
-            onChange={(e) => setCompetenceMonth(e.target.value)}
-          />
-          <Input
-            label="Due date"
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Payment method"
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-          >
-            <option value="pix">Pix</option>
-            <option value="debit">Debit Card</option>
-            <option value="cash">Cash</option>
-            <option value="benefit">Benefit Voucher</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="boleto">Boleto</option>
-            <option value="other">Other</option>
-          </Select>
-
-          {tx.status === "settled" ? (
-            <Input
-              label="Settlement date (Cash)"
-              type="date"
-              required
-              value={settlementDate}
-              onChange={(e) => setSettlementDate(e.target.value)}
-            />
-          ) : null}
-        </div>
-
-        <Textarea
-          label="Notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-
-        <div className="flex items-center justify-end gap-2 border-t border-[#242424] pt-4">
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" loading={saving}>
-            Save changes
+            {tx.nature === "income" ? "Mark as received" : "Mark as paid"}
           </Button>
         </div>
       </form>

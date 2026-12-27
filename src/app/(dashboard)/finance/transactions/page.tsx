@@ -40,6 +40,8 @@ async function TransactionsDataLoader({
       : "";
   const initialStatusFilter =
     typeof resolvedParams.status === "string" ? resolvedParams.status : "";
+  const initialHighlightedId =
+    typeof resolvedParams.entry === "string" ? resolvedParams.entry : null;
 
   const [data, cardsRes] = await Promise.all([
     listTransactionsWorkspaceData(supabase, user.id, monthKey, {}, timezone),
@@ -60,6 +62,7 @@ async function TransactionsDataLoader({
       initialCategoryFilter={initialCategoryFilter}
       initialAccountFilter={initialAccountFilter}
       initialStatusFilter={initialStatusFilter}
+      initialHighlightedId={initialHighlightedId}
     />
   );
 }

@@ -12,12 +12,20 @@ import type {
   TaskOccurrenceRow,
   TaskRow,
 } from "@/types/database";
-import type { DashboardData, DashboardFlashcardOverview } from "@/types/domain";
+import type {
+  DashboardData,
+  DashboardDueDeck,
+  DashboardFlashcardOverview,
+} from "@/types/domain";
 import {
   getEndOfLocalDayISO,
   getLocalToday,
   parseISODateParts,
 } from "@/utils/dates";
+
+type SchedulingWithDeckRow = Pick<FlashcardSchedulingRow, "state" | "due"> & {
+  flashcards: { deck_id: string; decks: { name: string } | null } | null;
+};
 
 export async function getDashboardData(
   supabase: SupabaseClient,
@@ -57,9 +65,9 @@ export async function getDashboardData(
         .maybeSingle<Pick<MonthlyGoalRow, "id" | "target_days">>(),
       supabase
         .from("flashcard_scheduling")
-        .select("state, due")
+        .select("state, due, flashcards(deck_id, decks(name))")
         .eq("user_id", userId)
-        .returns<Pick<FlashcardSchedulingRow, "state" | "due">[]>(),
+        .returns<SchedulingWithDeckRow[]>(),
     ]);
 
   if (tasksRes.error) {
@@ -159,19 +167,32 @@ export async function getDashboardData(
   let learningCards = 0;
   let reviewCards = 0;
   let dueToday = 0;
+  const dueByDeck = new Map<string, DashboardDueDeck>();
 
   for (const row of schedRows) {
+    // Same "due" rule as the review queue: new cards plus anything due today.
+    const isDue =
+      row.state === "new" || new Date(row.due).getTime() <= endOfTodayMs;
+
     if (row.state === "new") {
       newCards += 1;
+    } else if (row.state === "learning" || row.state === "relearning") {
+      learningCards += 1;
+    } else if (row.state === "review") {
+      reviewCards += 1;
+    }
+
+    if (isDue) {
       dueToday += 1;
-    } else {
-      if (row.state === "learning" || row.state === "relearning") {
-        learningCards += 1;
-      } else if (row.state === "review") {
-        reviewCards += 1;
-      }
-      if (new Date(row.due).getTime() <= endOfTodayMs) {
-        dueToday += 1;
+      if (row.flashcards) {
+        const { deck_id: deckId, decks: deck } = row.flashcards;
+        const entry = dueByDeck.get(deckId) ?? {
+          id: deckId,
+          name: deck?.name ?? "Untitled deck",
+          dueCards: 0,
+        };
+        entry.dueCards += 1;
+        dueByDeck.set(deckId, entry);
       }
     }
   }
@@ -183,6 +204,9 @@ export async function getDashboardData(
     dueToday,
     reviewedToday,
     totalReviewed,
+    dueDecks: Array.from(dueByDeck.values()).sort(
+      (a, b) => b.dueCards - a.dueCards || a.name.localeCompare(b.name),
+    ),
   };
 
   return {

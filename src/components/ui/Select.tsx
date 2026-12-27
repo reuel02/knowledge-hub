@@ -32,11 +32,16 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             className,
           )}
           aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? `${selectId}-message` : undefined}
           {...props}
         >
           {children}
         </select>
-        {error ? <p className="text-xs text-[#F87171]">{error}</p> : null}
+        {error ? (
+          <p id={`${selectId}-message`} className="text-xs text-[#F87171]">
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   },
