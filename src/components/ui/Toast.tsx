@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CheckCircle2, Info, X, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/utils/cn";
@@ -14,7 +15,7 @@ export function ToastViewport() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm"
     >
       {toasts.map((item) => {
         const Icon =
@@ -54,6 +55,15 @@ export function ToastViewport() {
                 <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
                   {item.description}
                 </p>
+              ) : null}
+              {item.action ? (
+                <Link
+                  href={item.action.href}
+                  onClick={() => dismissToast(item.id)}
+                  className="mt-2 inline-flex text-xs font-medium text-[#FFFFFF] underline underline-offset-4"
+                >
+                  {item.action.label}
+                </Link>
               ) : null}
             </div>
             <button

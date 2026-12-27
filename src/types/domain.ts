@@ -139,6 +139,12 @@ export interface CalendarMonthData {
   goalTargetDays: number | null;
 }
 
+export interface DashboardDueDeck {
+  id: string;
+  name: string;
+  dueCards: number;
+}
+
 export interface DashboardFlashcardOverview {
   newCards: number;
   learningCards: number;
@@ -146,6 +152,7 @@ export interface DashboardFlashcardOverview {
   dueToday: number;
   reviewedToday: number;
   totalReviewed: number;
+  dueDecks: DashboardDueDeck[];
 }
 
 export interface DashboardData {

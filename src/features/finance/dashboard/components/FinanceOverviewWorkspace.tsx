@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CheckCircle2,
   CreditCard,
+  Pencil,
   Plus,
   Sparkles,
   Wallet,
@@ -15,16 +16,26 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useRefreshOnReturn } from "@/hooks/useRefreshOnReturn";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/utils/cn";
-import { FinanceQuickEntryModal } from "../../components/FinanceQuickEntryModal";
+import { EditTransactionModal } from "../../components/EditTransactionModal";
+import { EntryStatusBadge } from "../../components/EntryStatusBadge";
+import {
+  FinanceQuickEntryModal,
+  type QuickEntryMode,
+} from "../../components/FinanceQuickEntryModal";
 import { InstallmentProjectionChart } from "../../components/InstallmentProjectionChart";
 import { MoneyDisplay } from "../../components/MoneyDisplay";
 import { MonthSelectorBar } from "../../components/MonthSelectorBar";
 import { TransferModal } from "../../components/TransferModal";
 import { formatFinanceDate, formatMonthKeyLabel } from "../../domain/dates";
 import { formatBpsPercent, formatCurrencyBRL } from "../../domain/money";
-import type { FinanceOverviewData, UpcomingItemView } from "../../domain/types";
+import type {
+  FinanceOverviewData,
+  FinanceTransactionView,
+  UpcomingItemView,
+} from "../../domain/types";
 import { CategoryDonutChart } from "./CategoryDonutChart";
 import { IncomeVsExpenseChart } from "./IncomeVsExpenseChart";
 
@@ -40,7 +51,12 @@ export function FinanceOverviewWorkspace({
   const [loading, setLoading] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(false);
   const [settlingId, setSettlingId] = useState<string | null>(null);
-  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [quickEntryMode, setQuickEntryMode] = useState<QuickEntryMode | null>(
+    null,
+  );
+  const [editTarget, setEditTarget] = useState<FinanceTransactionView | null>(
+    null,
+  );
   const [transferOpen, setTransferOpen] = useState(false);
 
   const fetchMonth = useCallback(
@@ -70,6 +86,8 @@ export function FinanceOverviewWorkspace({
     () => fetchMonth(data.monthKey),
     [data.monthKey, fetchMonth],
   );
+
+  useRefreshOnReturn(() => void refresh());
 
   const handleBootstrap = async () => {
     setBootstrapping(true);
@@ -110,12 +128,16 @@ export function FinanceOverviewWorkspace({
         const err = (await res.json()) as { error?: string };
         throw new Error(err.error || "Failed to confirm item.");
       }
-      toast({ variant: "success", title: "Confirmed in Cash" });
+      toast({
+        variant: "success",
+        title: item.nature === "income" ? "Marked as received" : "Marked as paid",
+        description: item.title,
+      });
       await refresh();
     } catch (err) {
       toast({
         variant: "error",
-        title: "Could not confirm item",
+        title: "Could not update entry",
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -129,15 +151,17 @@ export function FinanceOverviewWorkspace({
     <div className="space-y-8">
       <PageHeader
         title="Finance Overview"
-        description={`${formatMonthKeyLabel(data.monthKey)} · Monthly planning (Accrual), cash availability (Cash), restricted benefits, and card commitments.`}
+        description={`${formatMonthKeyLabel(data.monthKey)} at a glance: what is planned, what was paid, and what is still due.`}
         actions={
           <>
-            <MonthSelectorBar
-              monthKey={data.monthKey}
-              currentMonthKey={currentMonthKey}
-              onChangeMonth={fetchMonth}
-              disabled={loading}
-            />
+            <Button variant="primary" onClick={() => setQuickEntryMode("expense")}>
+              <Plus className="h-4 w-4" />
+              <span>Add expense</span>
+            </Button>
+            <Button variant="secondary" onClick={() => setQuickEntryMode("income")}>
+              <Plus className="h-4 w-4" />
+              <span>Add income</span>
+            </Button>
             <Button
               variant="secondary"
               onClick={() => setTransferOpen(true)}
@@ -146,12 +170,15 @@ export function FinanceOverviewWorkspace({
               <ArrowLeftRight className="h-4 w-4" />
               <span>Transfer</span>
             </Button>
-            <Button variant="primary" onClick={() => setQuickEntryOpen(true)}>
-              <Plus className="h-4 w-4" />
-              <span>Quick entry</span>
-            </Button>
           </>
         }
+      />
+
+      <MonthSelectorBar
+        monthKey={data.monthKey}
+        currentMonthKey={currentMonthKey}
+        onChangeMonth={fetchMonth}
+        disabled={loading}
       />
 
       {!data.hasAnyFinanceData ? (
@@ -566,7 +593,7 @@ export function FinanceOverviewWorkspace({
                 Upcoming Due & Expected
               </h2>
               <p className="mt-0.5 text-xs text-[#8A8A93]">
-                Confirm pending entries or settle open statements directly.
+                Mark entries as paid or received, or pay open card invoices.
               </p>
             </div>
             <Link
@@ -628,7 +655,9 @@ export function FinanceOverviewWorkspace({
                         onClick={() => handleQuickConfirm(item)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#4ADE80]" />
-                        <span>Confirm</span>
+                        <span>
+                          {item.nature === "income" ? "Mark received" : "Mark paid"}
+                        </span>
                       </Button>
                     ) : (
                       <Link
@@ -666,7 +695,14 @@ export function FinanceOverviewWorkspace({
 
           {data.recentTransactions.length === 0 ? (
             <div className="py-6 text-center text-xs text-[#8A8A93]">
-              No entries recorded in {data.monthKey} yet.
+              No entries in {formatMonthKeyLabel(data.monthKey)} yet.{" "}
+              <button
+                type="button"
+                onClick={() => setQuickEntryMode("expense")}
+                className="cursor-pointer text-[#F5F5F5] underline underline-offset-4"
+              >
+                Add expense
+              </button>
             </div>
           ) : (
             <div className="divide-y divide-[#242424]">
@@ -680,19 +716,10 @@ export function FinanceOverviewWorkspace({
                       <span className="truncate text-sm font-medium text-[#F5F5F5]">
                         {tx.description}
                       </span>
-                      <Badge
-                        variant={
-                          tx.derivedStatus === "settled"
-                            ? "success"
-                            : tx.derivedStatus === "overdue"
-                              ? "danger"
-                              : tx.derivedStatus === "cancelled"
-                                ? "neutral"
-                                : "warning"
-                        }
-                      >
-                        {tx.derivedStatus}
-                      </Badge>
+                      <EntryStatusBadge
+                        nature={tx.nature}
+                        status={tx.derivedStatus}
+                      />
                     </div>
                     <p className="mt-0.5 text-xs text-[#8A8A93]">
                       {tx.categoryName ?? "Uncategorized"} · {tx.accountName} ·{" "}
@@ -701,14 +728,30 @@ export function FinanceOverviewWorkspace({
                       </span>
                     </p>
                   </div>
-                  <MoneyDisplay
-                    cents={
-                      tx.nature === "income" ? tx.amount_cents : -tx.amount_cents
-                    }
-                    tone={tx.nature === "income" ? "income" : "expense"}
-                    showSign
-                    className="shrink-0 text-sm font-semibold"
-                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <MoneyDisplay
+                      cents={
+                        tx.nature === "income"
+                          ? tx.amount_cents
+                          : -tx.amount_cents
+                      }
+                      tone={tx.nature === "income" ? "income" : "expense"}
+                      showSign
+                      className="text-sm font-semibold"
+                    />
+                    {tx.status !== "cancelled" ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="px-2"
+                        onClick={() => setEditTarget(tx)}
+                        aria-label={`Edit ${tx.description}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="hidden sm:inline">Edit</span>
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -716,14 +759,28 @@ export function FinanceOverviewWorkspace({
         </section>
       </div>
 
-      {quickEntryOpen ? (
+      {quickEntryMode ? (
         <FinanceQuickEntryModal
-          open={quickEntryOpen}
-          onClose={() => setQuickEntryOpen(false)}
+          open
+          initialMode={quickEntryMode}
+          linkToSavedEntry
+          onClose={() => setQuickEntryMode(null)}
           accounts={data.accounts}
           categories={data.categories}
           cards={data.cards}
           todayISO={data.todayISO}
+          onSaved={refresh}
+        />
+      ) : null}
+
+      {editTarget ? (
+        <EditTransactionModal
+          key={editTarget.id}
+          tx={editTarget}
+          accounts={data.accounts}
+          categories={data.categories}
+          linkToSavedEntry
+          onClose={() => setEditTarget(null)}
           onSaved={refresh}
         />
       ) : null}

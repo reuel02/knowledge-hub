@@ -10,11 +10,17 @@ import React, {
 
 export type ToastVariant = "info" | "success" | "error";
 
+export interface ToastAction {
+  label: string;
+  href: string;
+}
+
 export interface ToastItem {
   id: string;
   title: string;
   description?: string;
   variant: ToastVariant;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
@@ -23,6 +29,7 @@ interface ToastContextValue {
     title: string;
     description?: string;
     variant?: ToastVariant;
+    action?: ToastAction;
   }) => void;
   dismissToast: (id: string) => void;
 }
@@ -41,19 +48,28 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       title,
       description,
       variant = "info",
+      action,
     }: {
       title: string;
       description?: string;
       variant?: ToastVariant;
+      action?: ToastAction;
     }) => {
       const id =
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random()}`;
-      setToasts((prev) => [...prev.slice(-4), { id, title, description, variant }]);
-      setTimeout(() => {
-        dismissToast(id);
-      }, 4200);
+      setToasts((prev) => [
+        ...prev.slice(-4),
+        { id, title, description, variant, action },
+      ]);
+      // Toasts that offer a next step stay longer so there is time to reach it.
+      setTimeout(
+        () => {
+          dismissToast(id);
+        },
+        action ? 9000 : 4200,
+      );
     },
     [dismissToast],
   );

@@ -7,6 +7,7 @@ import { AudioPlayerButton } from "@/components/shared/AudioPlayerButton";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useRefreshOnReturn } from "@/hooks/useRefreshOnReturn";
 import { useToast } from "@/hooks/useToast";
 import type { ReviewRating } from "@/types/database";
 import type { ReviewCardItem } from "@/types/domain";
@@ -139,7 +140,7 @@ export function ReviewSession({
     [currentCard, revealed, submitting, toast],
   );
 
-  const handleReloadDueQueue = async () => {
+  const reloadDueQueue = async () => {
     setReloadingQueue(true);
     try {
       const params = new URLSearchParams({ dueOnly: "true" });
@@ -163,6 +164,12 @@ export function ReviewSession({
       setReloadingQueue(false);
     }
   };
+
+  // Coming back mid-session keeps the current card. Coming back to a finished or
+  // empty session loads what is due now instead of showing the old result.
+  useRefreshOnReturn(() => {
+    if (!currentCard) void reloadDueQueue();
+  });
 
   // Keyboard shortcuts for distraction-free study flow
   useEffect(() => {
@@ -205,22 +212,26 @@ export function ReviewSession({
           Back to Flashcards
         </Link>
         <EmptyState
-          title="All caught up"
-          description={`No cards are currently due in ${deckName}.`}
+          title="Nothing to review right now"
+          description={
+            deckId
+              ? `No cards are due today in ${deckName}.`
+              : "No cards are due today. Add new cards or come back when the next ones are scheduled."
+          }
           action={
             <div className="flex items-center gap-2">
               <Button
                 variant="secondary"
                 loading={reloadingQueue}
-                onClick={handleReloadDueQueue}
+                onClick={reloadDueQueue}
               >
-                Refresh queue
+                Check again
               </Button>
               <Link
                 href="/flashcards"
                 className="inline-flex h-9 items-center rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909]"
               >
-                Manage cards
+                Open flashcards
               </Link>
             </div>
           }
@@ -235,7 +246,9 @@ export function ReviewSession({
         deckName={deckName}
         reviewedCount={totalCount}
         breakdown={breakdown}
-        onRestartSession={handleReloadDueQueue}
+        deckId={deckId}
+        onContinue={reloadDueQueue}
+        continuing={reloadingQueue}
       />
     );
   }
@@ -287,6 +300,9 @@ export function ReviewSession({
           </span>
           <span>{progressPct}%</span>
         </div>
+        <p className="text-xs text-[#8A8A93]">
+          Each rating is saved right away, so you can leave and continue later.
+        </p>
       </div>
 
       {/* Main Flashcard Surface */}

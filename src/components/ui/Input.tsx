@@ -33,12 +33,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           aria-invalid={error ? "true" : undefined}
+          aria-describedby={error || hint ? `${inputId}-message` : undefined}
           {...props}
         />
         {error ? (
-          <p className="text-xs text-[#F87171]">{error}</p>
+          <p id={`${inputId}-message`} className="text-xs text-[#F87171]">
+            {error}
+          </p>
         ) : hint ? (
-          <p className="text-xs text-[#8A8A93]">{hint}</p>
+          <p id={`${inputId}-message`} className="text-xs text-[#8A8A93]">
+            {hint}
+          </p>
         ) : null}
       </div>
     );

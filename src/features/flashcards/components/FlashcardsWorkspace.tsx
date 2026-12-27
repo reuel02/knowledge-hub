@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useRefreshOnReturn } from "@/hooks/useRefreshOnReturn";
 import { useToast } from "@/hooks/useToast";
 import type { CardSchedulingState, CardType } from "@/types/database";
 import type {
@@ -144,6 +145,9 @@ export function FlashcardsWorkspace({
     return () => clearTimeout(timer);
   }, [refreshCards]);
 
+  // Card list refetches through the filter effect above; deck counts need this.
+  useRefreshOnReturn(() => void refreshDecksAndCategories());
+
   const handleDeleteDeck = async () => {
     if (!deletingDeck) return;
     setDeletingDeckLoading(true);
@@ -228,6 +232,15 @@ export function FlashcardsWorkspace({
         description="Organize decks and categories, highlight key phrases, and review with FSRS spaced repetition."
         actions={
           <>
+            {totalDue > 0 ? (
+              <Link
+                href="/flashcards/review"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909] transition-colors hover:bg-[#E5E5E5]"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                <span>Review due cards ({totalDue})</span>
+              </Link>
+            ) : null}
             <Button
               variant="secondary"
               onClick={() => setCategoryModalOpen(true)}
@@ -263,13 +276,6 @@ export function FlashcardsWorkspace({
               <Sparkles className="h-3.5 w-3.5" />
               Generate with AI
             </Button>
-            <Link
-              href="/flashcards/review"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-[#FFFFFF] bg-[#FFFFFF] px-3.5 text-sm font-medium text-[#090909] transition-colors hover:bg-[#E5E5E5]"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Review due ({totalDue})</span>
-            </Link>
           </>
         }
       />
@@ -386,13 +392,19 @@ export function FlashcardsWorkspace({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Link
-                      href={`/flashcards/review?deckId=${deck.id}`}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-[#242424] bg-[#181818] text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#2F2F2F] hover:bg-[#1D1D1D]"
-                    >
-                      <Play className="h-3 w-3" />
-                      Study deck
-                    </Link>
+                    {deck.dueCards > 0 ? (
+                      <Link
+                        href={`/flashcards/review?deckId=${deck.id}`}
+                        className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-[#242424] bg-[#181818] text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#2F2F2F] hover:bg-[#1D1D1D]"
+                      >
+                        <Play className="h-3 w-3" />
+                        Review {deck.dueCards} due
+                      </Link>
+                    ) : (
+                      <span className="flex h-8 flex-1 items-center text-xs text-[#8A8A93]">
+                        {deck.totalCards === 0 ? "No cards yet" : "Nothing due today"}
+                      </span>
+                    )}
                     <Button
                       size="sm"
                       variant={deckFilter === deck.id ? "primary" : "ghost"}

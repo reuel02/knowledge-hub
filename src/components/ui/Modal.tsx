@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -13,6 +13,9 @@ export interface ModalProps {
   maxWidthClass?: string;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   open,
   onClose,
@@ -21,6 +24,9 @@ export function Modal({
   children,
   maxWidthClass = "max-w-lg",
 }: ModalProps) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
 
@@ -40,6 +46,45 @@ export function Modal({
     };
   }, [open, onClose]);
 
+  // Move focus into the dialog on open and give it back to the trigger on close.
+  // Mark a field with `data-autofocus` instead of `autoFocus`, which would run
+  // before this effect and hide which element opened the dialog.
+  useEffect(() => {
+    if (!open) return;
+
+    const panel = panelRef.current;
+    const trigger = document.activeElement;
+    const target = panel?.querySelector<HTMLElement>("[data-autofocus]") ?? panel;
+    target?.focus({ preventScroll: true });
+
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
+  const handleTabKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab" || !panelRef.current) return;
+
+    const focusable = Array.from(
+      panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && (active === first || active === panelRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   if (!open) return null;
 
   return (
@@ -47,12 +92,15 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="kh-modal-title"
+      aria-labelledby={titleId}
       onClick={onClose}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
+        onKeyDown={handleTabKey}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-[#242424] bg-[#121212] sm:rounded-lg",
+          "flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-[#242424] bg-[#121212] focus:outline-none sm:rounded-lg",
           maxWidthClass,
         )}
         onClick={(event) => event.stopPropagation()}
@@ -60,7 +108,7 @@ export function Modal({
         <div className="flex items-start justify-between gap-4 border-b border-[#242424] px-5 py-4">
           <div className="min-w-0">
             <h2
-              id="kh-modal-title"
+              id={titleId}
               className="text-base font-semibold tracking-tight text-[#F5F5F5]"
             >
               {title}

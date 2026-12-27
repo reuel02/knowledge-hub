@@ -16,17 +16,14 @@ export default function DashboardPage() {
       fallback={
         <div className="space-y-6">
           <Skeleton className="h-14 w-full" />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Skeleton className="h-64 w-full lg:col-span-7" />
+            <Skeleton className="h-64 w-full lg:col-span-5" />
           </div>
-          <div className="grid gap-4 lg:grid-cols-12">
+          <div className="grid gap-6 lg:grid-cols-12">
             <Skeleton className="h-44 w-full lg:col-span-7" />
             <Skeleton className="h-44 w-full lg:col-span-5" />
           </div>
-          <Skeleton className="h-72 w-full" />
         </div>
       }
     >
